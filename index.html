@@ -150,6 +150,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .check{display:flex;gap:8px;align-items:center;font-size:16px;margin-bottom:14px}
 .primary{width:100%;background:var(--hero);color:#fff;border-radius:14px;padding:16px;font-weight:700;font-size:17px}
 .primary:disabled{opacity:.4}
+.danger{width:100%;margin-top:10px;padding:14px;border-radius:14px;color:var(--red);font-weight:600;font-size:16px}
+.danger[data-sure]{background:#FCE7E5}
 .kind{display:flex;background:#EEF2F1;border-radius:11px;padding:3px;margin-bottom:14px}
 .kind button{flex:1;padding:9px;border-radius:9px;font-size:16px;color:var(--mute)}.kind button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700}
 .toast{position:fixed;left:50%;bottom:calc(160px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;z-index:11;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -486,8 +488,16 @@ function openRecat(row) {
   let cat = r.c;
   openSheet(head(`${esc(r.m || r.c)}`) + `<p class="hint" style="margin:-8px 0 14px">${dayLabel(r.d)} ${r.t || ''}　<b class="num" style="font-size:20px;color:var(--ink)">$${fmt(r.a)}</b></p>${catGrid(cat, isInc(r) ? INCOME : EXPENSE)}
     ${r.src === '手動' ? '' : `<label class="check"><input type="checkbox" id="remember" checked> 以後「${esc(r.m)}」都歸到這一類</label>`}
-    <button class="primary" id="save">更改類別</button>`, () => {
+    <button class="primary" id="save">更改類別</button><button class="danger" id="del">刪除這筆</button>`, () => {
     pickCats(c => cat = c);
+    $('del').onclick = () => {
+      const b = $('del');
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次確定刪除'; return; }  // 按兩次才刪，防誤觸
+      saving(b, () => post({ action: 'del', row, amount: r.a }), () => {
+        D.spend = D.spend.filter(x => x.row !== row).map(x => x.row > row ? { ...x, row: x.row - 1 } : x);  // 試算表刪列後下面的列號往上移
+        store.set('ledgerData', JSON.stringify(D)); closeSheet(); toast('已刪除'); render(); load();
+      });
+    };
     $('save').onclick = () => {
       const remember = !!($('remember') && $('remember').checked);
       saving($('save'), () => post({ action: 'cat', row, cat, remember }), () => {
