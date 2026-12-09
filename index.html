@@ -150,6 +150,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .check{display:flex;gap:8px;align-items:center;font-size:16px;margin-bottom:14px}
 .primary{width:100%;background:var(--hero);color:#fff;border-radius:14px;padding:16px;font-weight:700;font-size:17px}
 .primary:disabled{opacity:.4}
+.sw{position:relative;overflow:hidden}
+.sw .tx{position:relative;background:var(--paper);transition:transform .2s}
+.swdel{position:absolute;right:0;top:0;bottom:0;width:92px;background:var(--red);color:#fff;font-weight:700;font-size:16px}
+.sw.open .tx{transform:translateX(-92px)}
+.sp{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 0 10px}
+.sp>div{display:flex;align-items:center}.sp b{font-size:18px;min-width:96px;text-align:center}
+.sp .arw{width:44px;height:44px;font-size:28px;color:var(--mute)}
+.seg2{display:flex;background:#EEF2F1;border-radius:10px;padding:3px}.seg2 button{padding:6px 12px;border-radius:8px;font-size:15px;color:var(--mute)}
+.seg2 button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700}
 .danger{width:100%;margin-top:10px;padding:14px;border-radius:14px;color:var(--red);font-weight:600;font-size:16px}
 .danger[data-sure]{background:#FCE7E5}
 .kind{display:flex;background:#EEF2F1;border-radius:11px;padding:3px;margin-bottom:14px}
@@ -372,7 +381,7 @@ function renderList(a) {
   $('filter').innerHTML = catFilter ? `<button class="chip" id="clearFilter">${CAT[catFilter].e} 只看${catFilter}　✕</button>` : '';
   const days = byDay(rows);
   $('days').innerHTML = days.length ? days.map(g => `<section class="day"><header><span>${dayLabel(g.d)}</span><span class="num">${g.total < 0 ? '-' : '+'}$${fmt(Math.abs(g.total))}</span></header><ul>` +
-    g.rows.map(r => `<li><button class="tx" data-row="${r.row}">${icon(r.c)}<div style="min-width:0"><div class="m">${esc(r.m || r.c)}</div><div class="s">${r.c}　${r.t || ''}${r.src === '手動' ? '　手動' : ''}</div></div><span class="amt num ${isInc(r) ? 'in' : ''}">${isInc(r) ? '+' : '-'}$${fmt(r.a)}</span></button></li>`).join('') +
+    g.rows.map(r => `<li class="sw"><button class="swdel" data-del="${r.row}" tabindex="-1">刪除</button><button class="tx" data-row="${r.row}">${icon(r.c)}<div style="min-width:0"><div class="m">${esc(r.m || r.c)}</div><div class="s">${r.c}　${r.t || ''}${r.src === '手動' ? '　手動' : ''}</div></div><span class="amt num ${isInc(r) ? 'in' : ''}">${isInc(r) ? '+' : '-'}$${fmt(r.a)}</span></button></li>`).join('') +
     '</ul></section>').join('') : `<div class="card">${emptyBlock('🔍', catFilter ? '這段期間沒有' + catFilter : '這段期間沒有紀錄', '換個期間看看')}</div>`;
 }
 
@@ -444,17 +453,28 @@ function saving(btn, job, done) {
 const head = t => `<h3><span>${t}</span><button class="x" data-close aria-label="關閉">✕</button></h3>`;
 
 // 類別細節：放大的環狀圖 + 統計 + 常去商店
-function openCatDetail(c) {
+let curCat = null;
+function openCatDetail(c, keepScroll) {
+  curCat = c; const top = $('sheet').scrollTop;
   const a = agg(D, unit, key, today), inc = INCOME.includes(c), cats = inc ? a.incCats : a.cats, total = inc ? a.incTotal : a.total;
   const x = catDetail(a.all, c);
-  openSheet(head(`${CAT[c].e} ${c}　<span class="num" style="color:var(--mute);font-size:16px">${periodLabel()}</span>`) +
-    `<div style="display:flex;justify-content:center">${donut(cats, total, 240, c)}</div>
+  openSheet(head(`${CAT[c].e} ${c}`) +
+    `<div class="sp"><div><button class="arw" data-sp="-1" aria-label="上一期">‹</button><b class="num">${periodLabel()}</b><button class="arw" data-sp="1" aria-label="下一期">›</button></div>
+    <div class="seg2">${['d', 'm', 'y'].map(u => `<button data-su="${u}" aria-pressed="${u === unit}">${{ d: '日', m: '月', y: '年' }[u]}</button>`).join('')}</div></div>
+    <div style="display:flex;justify-content:center">${donut(cats, total, 240, c)}</div>
     <div class="stats"><div><span>金額</span><b class="num">$${fmt(x.total)}</b></div><div><span>占${inc ? '收入' : '支出'}</span><b class="num">${total ? (x.total / total * 100).toFixed(1) : 0}%</b></div>
     <div><span>筆數</span><b class="num">${x.n}</b></div><div><span>平均每筆</span><b class="num">$${fmt(x.avg)}</b></div></div>` +
     (x.max ? `<p class="hint" style="margin:0 0 12px">最大一筆：${esc(x.max.m)}　${md(x.max.d)}　<b class="num">$${fmt(x.max.a)}</b></p>` : '') +
     `<h3 style="font-size:17px;margin:4px 0 4px">${inc ? '來源' : '最常去的商店'}</h3><ul class="mlist">` +
     x.shops.map(([m, v]) => `<li><span>${esc(m)}</span><span class="num">${v.n} 筆　$${fmt(v.a)}</span></li>`).join('') + '</ul>' +
     `<button class="primary" data-golist="${c}">看全部 ${x.n} 筆明細</button>`);
+  if (keepScroll) $('sheet').scrollTop = top;
+}
+// 換期間：總覽和細節頁共用；畫面上方的期間列看不到時用提示告訴你換到哪
+function goPeriod(n) {
+  key = shift(key, unit, n); selBar = null; render();
+  if ($('sheet').classList.contains('open') && curCat) openCatDetail(curCat, true);
+  else if ($('scroller').scrollTop > 160) toast(periodLabel());
 }
 
 function openAdd() {
@@ -483,6 +503,12 @@ function openAdd() {
     };
   });
 }
+function delRow(r) {
+  return post({ action: 'del', row: r.row, amount: r.a }).then(() => {
+    D.spend = D.spend.filter(x => x.row !== r.row).map(x => x.row > r.row ? { ...x, row: x.row - 1 } : x);  // 試算表刪列後下面的列號往上移
+    store.set('ledgerData', JSON.stringify(D));
+  });
+}
 function openRecat(row) {
   const r = D.spend.find(x => x.row === row); if (!r) return;
   let cat = r.c;
@@ -493,10 +519,7 @@ function openRecat(row) {
     $('del').onclick = () => {
       const b = $('del');
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次確定刪除'; return; }  // 按兩次才刪，防誤觸
-      saving(b, () => post({ action: 'del', row, amount: r.a }), () => {
-        D.spend = D.spend.filter(x => x.row !== row).map(x => x.row > row ? { ...x, row: x.row - 1 } : x);  // 試算表刪列後下面的列號往上移
-        store.set('ledgerData', JSON.stringify(D)); closeSheet(); toast('已刪除'); render(); load();
-      });
+      saving(b, () => delRow(r), () => { closeSheet(); toast('已刪除'); render(); load(); });
     };
     $('save').onclick = () => {
       const remember = !!($('remember') && $('remember').checked);
@@ -550,12 +573,21 @@ document.addEventListener('click', e => {
   const t = e.target, q = s => t.closest(s);
   let el;
   if ((el = q('.seg button'))) { const u = el.dataset.u; if (u === 'c') return openRange(); setUnit(u, today.slice(0, LEN[u])); return render(); }
-  if (q('#prev') || q('#next')) { key = shift(key, unit, q('#prev') ? -1 : 1); selBar = null; return render(); }
+  const sw = document.querySelector('.sw.open');
+  if (sw && !q('.swdel')) { sw.classList.remove('open'); return; }  // 有展開的刪除鈕時，點別處只收起
+  if ((el = q('[data-del]'))) {
+    if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = '確定？'; return; }
+    const r = D.spend.find(x => x.row === +el.dataset.del); el.textContent = '…';
+    return delRow(r).then(() => { toast('已刪除'); render(); load(); }).catch(e => { toast('沒有刪到：' + e.message); render(); });
+  }
+  if (q('#prev') || q('#next')) return goPeriod(q('#prev') ? -1 : 1);
+  if ((el = q('[data-sp]'))) return goPeriod(+el.dataset.sp);
+  if ((el = q('[data-su]'))) { setUnit(el.dataset.su, today.slice(0, LEN[el.dataset.su])); render(); return openCatDetail(curCat, true); }
   if ((el = q('.tabs [data-v]'))) { view = el.dataset.v; if (view !== 'list') catFilter = null; selBar = null; render(); $('scroller').scrollTop = 0; return; }
   if (q('#addBtn')) return openAdd();
   if (q('#budget')) return openBudget();
-  if (q('#scrim') || q('[data-close]')) return closeSheet();
-  if ((el = q('[data-golist]'))) { catFilter = el.dataset.golist; view = 'list'; closeSheet(); render(); $('scroller').scrollTop = 0; return; }
+  if (q('#scrim') || q('[data-close]')) { curCat = null; return closeSheet(); }
+  if ((el = q('[data-golist]'))) { curCat = null; catFilter = el.dataset.golist; view = 'list'; closeSheet(); render(); $('scroller').scrollTop = 0; return; }
   if ((el = q('[data-cat]'))) return openCatDetail(el.dataset.cat);
   if ((el = q('[data-bar]'))) { const i = +el.dataset.bar; selBar = selBar === i ? null : i; return renderTrend(agg(D, unit, key, today)); }
   if ((el = q('[data-drill]'))) { const a = agg(D, unit, key, today); barLabel(+el.dataset.drill, a).go(); render(); $('scroller').scrollTop = 0; return; }
@@ -563,7 +595,26 @@ document.addEventListener('click', e => {
   if ((el = q('[data-row]'))) return openRecat(+el.dataset.row);
   if (q('#clearFilter')) { catFilter = null; return render(); }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { curCat = null; closeSheet(); } });
+
+// ── 滑動：左右換期間、明細往左滑出刪除、抽屜往下滑關閉 ──
+let tx0, ty0, tt0, tEl;
+document.addEventListener('touchstart', e => { const t = e.touches[0]; tx0 = t.clientX; ty0 = t.clientY; tt0 = Date.now(); tEl = e.target; }, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!tEl || Date.now() - tt0 > 700) return;
+  const t = e.changedTouches[0], dx = t.clientX - tx0, dy = t.clientY - ty0, inSheet = tEl.closest('#sheet'), open = $('sheet').classList.contains('open');
+  const horiz = Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5, down = dy > 70 && dy > Math.abs(dx) * 1.5;
+  if (inSheet) {
+    if (down && $('sheet').scrollTop <= 0) { curCat = null; closeSheet(); }
+    else if (horiz && curCat && !tEl.closest('input')) goPeriod(dx < 0 ? 1 : -1);
+    return;
+  }
+  if (open || !horiz || tEl.closest('input,.tabs')) return;
+  const li = tEl.closest('.sw');
+  document.querySelectorAll('.sw.open').forEach(x => x !== li && x.classList.remove('open'));
+  if (li) return li.classList.toggle('open', dx < 0);  // 明細列上的左右滑只管刪除鈕
+  goPeriod(dx < 0 ? 1 : -1);
+}, { passive: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && K) load(); });  // 從背景切回來就更新
 
 if (!K) showGate(); else { store.set('ledgerKey', K); $('app').hidden = false; render(); load(); }
