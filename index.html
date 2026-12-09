@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,130 +14,148 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --hero:#0E5E54; --hero-ink:#FFFFFF; --hero-mute:#FFFFFFB3; --gold:#F2B84B;
-  --bg:#F1F4F3; --paper:#FFFFFF; --ink:#17221F; --mute:#7B8784; --line:#E6EBE9; --red:#D9534A; --teal:#0E7A6B;
+  --hero:#0E5E54; --hero-mute:#FFFFFFB8; --gold:#F2B84B;
+  --bg:#F1F4F3; --paper:#FFFFFF; --ink:#17221F; --mute:#6F7C79; --line:#E3E9E7; --red:#D9534A; --teal:#0E7A6B;
   --num:'Barlow Condensed',-apple-system,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,"PingFang TC","Noto Sans TC",sans-serif}
-#app{position:fixed;inset:0;display:flex;flex-direction:column}
-.scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+/* touch-action:manipulation 關掉 iOS 雙擊縮放（縮放會讓點擊位置和畫面錯開） */
+html,body{margin:0;height:100%;overflow:hidden;touch-action:manipulation;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+button{border:0;background:none;cursor:pointer;padding:0}
 button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .num{font-family:var(--num);font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 
 /* 頂部：深綠收據，下緣齒孔 */
-.hero{background:var(--hero);color:var(--hero-ink);padding:calc(10px + env(safe-area-inset-top)) 20px 34px;
+.hero{background:var(--hero);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 20px 36px;
   -webkit-mask:radial-gradient(circle 7px at 50% 100%,#0000 98%,#000) 0 0/18px 100%;mask:radial-gradient(circle 7px at 50% 100%,#0000 98%,#000) 0 0/18px 100%}
-.hero-in{max-width:480px;margin:0 auto}
-.bar{display:flex;align-items:center;justify-content:space-between;height:44px}
-.period{display:flex;align-items:center}
-.period b{font-size:19px;font-weight:700;min-width:84px;text-align:center}
-.period button{width:36px;height:36px;font-size:24px;color:var(--hero-mute)}
-.seg{display:flex;background:#FFFFFF1F;border-radius:10px;padding:3px}
-.seg button{padding:5px 13px;border-radius:8px;font-size:14px;color:var(--hero-mute)}
+.hero-in{max-width:520px;margin:0 auto}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+.period{display:flex;align-items:center;min-width:0}
+.period b{font-size:21px;font-weight:700;text-align:center;white-space:nowrap;padding:0 2px}
+.period button{width:40px;height:44px;font-size:28px;color:var(--hero-mute)}
+.seg{display:flex;background:#FFFFFF1F;border-radius:11px;padding:3px;flex:none}
+.seg button{padding:7px 12px;border-radius:9px;font-size:15px;color:var(--hero-mute)}
 .seg button[aria-pressed=true]{background:#fff;color:var(--hero);font-weight:700}
-.big{margin-top:18px;color:var(--hero-mute);font-size:14px}
-.total{font-size:64px;font-weight:700;line-height:1;margin:4px 0 12px;letter-spacing:.01em}
-.total small{font-size:28px;color:var(--hero-mute);margin-right:3px;font-weight:600}
-.facts{display:flex;gap:20px;font-size:13px;color:var(--hero-mute)}
+.big{margin-top:16px;color:var(--hero-mute);font-size:16px}
+.total{font-size:72px;font-weight:700;line-height:1;margin:4px 0 12px}
+.total small{font-size:32px;color:var(--hero-mute);margin-right:3px;font-weight:600}
+.facts{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;color:var(--hero-mute)}
 .facts b{color:#fff;font-weight:600}.facts .up{color:#FFB4A9}.facts .down{color:#9FE3CF}
-.budget{display:block;width:100%;text-align:left;margin-top:18px;padding:12px 14px;border-radius:14px;background:#FFFFFF14}
-.budget .row{display:flex;justify-content:space-between;font-size:13px;color:var(--hero-mute)}
+.budget{display:block;width:100%;text-align:left;margin-top:18px;padding:13px 15px;border-radius:14px;background:#FFFFFF14}
+.budget .row{display:flex;justify-content:space-between;font-size:15px;color:var(--hero-mute)}
 .budget .row b{color:#fff;font-weight:600}
-.track{height:6px;border-radius:3px;background:#FFFFFF26;margin-top:9px;overflow:hidden}
-.track i{display:block;height:100%;border-radius:3px;background:var(--gold);transition:width .5s}
+.track{height:7px;border-radius:4px;background:#FFFFFF26;margin-top:10px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:4px;background:var(--gold);transition:width .5s}
 .track.over i{background:#FF8A7E}
 
 /* 內容 */
-.page{max-width:480px;margin:0 auto;padding:18px 16px 96px}
-.card{background:var(--paper);border-radius:18px;padding:16px;margin-bottom:14px}
-.card h2{font-size:15px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline}
-.card h2 span{font-size:12px;color:var(--mute);font-weight:400}
-.split{display:flex;align-items:center;gap:16px;margin-bottom:6px}
-.donut{position:relative;flex:0 0 132px;height:132px}
-.donut .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.donut .mid b{font-size:22px;font-weight:700}.donut .mid span{font-size:11px;color:var(--mute)}
-.legend{flex:1;list-style:none;margin:0;padding:0;font-size:13px;min-width:0}
-.legend li{display:flex;align-items:center;gap:8px;padding:3px 0}
-.legend i{width:8px;height:8px;border-radius:2px;flex:none}
+.page{max-width:520px;margin:0 auto;padding:18px 14px 100px}
+.card{background:var(--paper);border-radius:20px;padding:18px;margin-bottom:14px}
+.card h2{font-size:18px;margin:0 0 14px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2 span{font-size:14px;color:var(--mute);font-weight:400}
+.split{display:flex;align-items:center;gap:16px}
+.donut{position:relative;flex:none}
+.donut circle{cursor:pointer}
+.donut .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.donut .mid b{font-weight:700}.donut .mid span{font-size:13px;color:var(--mute)}
+.legend{flex:1;list-style:none;margin:0;padding:0;min-width:0}
+.legend button{display:flex;align-items:center;gap:8px;width:100%;padding:6px 0;font-size:16px;text-align:left}
+.legend i{width:10px;height:10px;border-radius:3px;flex:none}
 .legend span:last-child{margin-left:auto;color:var(--mute)}
-.rank{list-style:none;margin:8px -16px -8px;padding:0}
-.rank button{display:grid;grid-template-columns:38px 1fr 92px;gap:12px;align-items:center;width:100%;padding:10px 16px;text-align:left}
+.rank{list-style:none;margin:10px -18px -10px;padding:0}
+.rank button{display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;width:100%;padding:12px 18px;text-align:left}
 .rank li+li button{border-top:1px solid var(--line)}
-.ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:19px}
-.rank .nm{font-weight:600}.rank .pc{font-size:12px;color:var(--mute);margin-left:6px}
-.rank .bar2{height:3px;border-radius:2px;margin-top:6px;background:var(--line);overflow:hidden}.rank .bar2 i{display:block;height:100%}
-.amt{font-size:20px;font-weight:600;text-align:right}
-.bars{display:flex;align-items:flex-end;gap:3px;height:110px}
-.bars i{flex:1;background:#CFE3DE;border-radius:3px 3px 1px 1px;min-height:3px}
-.bars i.hi{background:var(--teal)}.bars i.now{background:var(--gold)}
-.axis{display:flex;gap:3px;margin-top:6px;font-size:11px;color:var(--mute)}.axis span{flex:1;text-align:center}
-.empty{text-align:center;padding:26px 8px 10px;color:var(--mute)}
-.empty .e{font-size:38px;margin-bottom:6px}
-.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px}
+.rank .nm{font-weight:600;font-size:17px}.rank .pc{font-size:14px;color:var(--mute);margin-left:6px}
+.rank .bar2{height:4px;border-radius:2px;margin-top:7px;background:var(--line);overflow:hidden}.rank .bar2 i{display:block;height:100%}
+.amt{font-size:23px;font-weight:600;text-align:right;white-space:nowrap}
+.chev{color:var(--mute);font-size:20px;margin-left:4px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:160px}
+.bars button{flex:1;height:100%;display:flex;align-items:flex-end;border-radius:4px;padding:0 1px}
+.bars button[aria-pressed=true]{background:#EEF3F1}
+.bars i{display:block;width:100%;background:#CFE3DE;border-radius:4px 4px 1px 1px;min-height:3px}
+.bars .hi i{background:var(--teal)}.bars .now i{background:var(--gold)}.bars [aria-pressed=true] i{background:var(--ink)}
+.axis{display:flex;gap:3px;margin-top:6px;font-size:13px;color:var(--mute)}.axis span{flex:1;text-align:center}
+.pick{display:flex;justify-content:space-between;align-items:center;margin:-4px 0 12px;padding:10px 12px;border-radius:12px;background:#F4F7F6;font-size:16px}
+.pick b{font-size:20px}
+.link{color:var(--teal);font-weight:600;font-size:15px}
+.empty{text-align:center;padding:28px 8px 14px;color:var(--mute);font-size:16px}
+.empty .e{font-size:44px;margin-bottom:6px}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
 
-.chip{display:inline-flex;gap:6px;align-items:center;background:var(--ink);color:#fff;border-radius:16px;padding:6px 12px;font-size:13px;margin-bottom:12px}
-.day{margin-bottom:14px}
-.day header{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding:0 6px 6px}
-.day ul{list-style:none;margin:0;padding:0;background:var(--paper);border-radius:18px;overflow:hidden}
-.tx{display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;width:100%;padding:12px 16px;text-align:left}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--ink);color:#fff;border-radius:18px;padding:8px 14px;font-size:15px;margin-bottom:12px}
+.day{margin-bottom:16px}
+.day header{display:flex;justify-content:space-between;font-size:15px;color:var(--mute);padding:0 6px 7px}
+.day ul{list-style:none;margin:0;padding:0;background:var(--paper);border-radius:20px;overflow:hidden}
+.tx{display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;width:100%;padding:13px 18px;text-align:left}
 .day li+li .tx{border-top:1px solid var(--line)}
-.tx .m{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tx .s{font-size:12px;color:var(--mute)}
-.in{color:var(--teal)}
+.tx .m{font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tx .s{font-size:14px;color:var(--mute)}
+.in{color:var(--teal)!important}
 .trio{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
 .trio div+div{border-left:1px solid var(--line)}
-.trio span{font-size:12px;color:var(--mute)}.trio b{display:block;font-size:22px;font-weight:600}
-.hint{margin:12px 0 0;font-size:13px;color:var(--mute)}
-.rate{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-size:13px;color:var(--mute)}.rate b{font-size:22px;color:var(--ink)}
-.track2{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.track2 i{display:block;height:100%;background:var(--teal);border-radius:3px}
-.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px;vertical-align:0}
-.pairs{display:flex;align-items:flex-end;gap:6px;height:120px}
-.pairs div{flex:1;display:flex;align-items:flex-end;gap:2px;height:100%;border-radius:4px}.pairs div.sel{background:#F1F4F3}
-.pairs i{flex:1;border-radius:2px 2px 0 0;min-height:2px}
-.months{list-style:none;margin:12px 0 0;padding:0;font-size:14px}
-.months li{display:grid;grid-template-columns:48px 1fr 1fr 1fr;padding:7px 0;border-top:1px solid var(--line);text-align:right}.months li span:first-child{text-align:left;color:var(--mute)}
-.trio b.in{color:var(--teal)}
-.kind{display:flex;background:#EEF2F1;border-radius:10px;padding:3px;margin-bottom:14px}
-.kind button{flex:1;padding:7px;border-radius:8px;font-size:14px;color:var(--mute)}.kind button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700}
-.tag{font-size:12px;font-weight:700;border-radius:8px;width:38px;height:38px;display:grid;place-items:center}
+.trio span{font-size:14px;color:var(--mute)}.trio b{display:block;font-size:26px;font-weight:600}
+.tag{font-size:15px;font-weight:700;border-radius:12px;width:46px;height:46px;display:grid;place-items:center}
 .tag.buy{background:#FCE7E5;color:var(--red)}.tag.sell{background:#DFF1EC;color:var(--teal)}
+.hint{margin:12px 0 0;font-size:15px;color:var(--mute)}
+.rate{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;font-size:15px;color:var(--mute)}.rate b{font-size:26px;color:var(--ink)}
+.track2{height:7px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.track2 i{display:block;height:100%;background:var(--teal);border-radius:4px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.pairs{display:flex;align-items:flex-end;gap:4px;height:160px}
+.pairs button{flex:1;display:flex;align-items:flex-end;gap:2px;height:100%;border-radius:6px;padding:0 2px}
+.pairs button.sel{background:#EEF3F1}
+.pairs i{flex:1;border-radius:3px 3px 0 0;min-height:2px}
+.months{list-style:none;margin:14px 0 0;padding:0;font-size:16px}
+.months button{display:grid;grid-template-columns:52px 1fr 1fr 1fr;width:100%;padding:9px 0;border-top:1px solid var(--line);text-align:right}
+.months span:first-child{text-align:left;color:var(--mute)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.stats div{background:#F4F7F6;border-radius:14px;padding:12px 14px}
+.stats span{display:block;font-size:14px;color:var(--mute)}.stats b{font-size:24px}
+.mlist{list-style:none;margin:0 0 14px;padding:0}
+.mlist li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:16px}
+.mlist li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* 底部：三個分頁 + 右側浮動新增鈕 */
-.tabs{flex:none;z-index:6;background:#fff;
-  border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
-.tabs nav{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
-.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);padding:4px 0}
-.tabs svg{width:24px;height:24px}
+/* 底部：分頁 + 右側浮動新增鈕 */
+.tabs{flex:none;z-index:6;background:#fff;border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+.tabs nav{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;color:var(--mute);padding:5px 0}
+.tabs svg{width:27px;height:27px}
 .tabs button[aria-current=page]{color:var(--hero);font-weight:700}
-.fab{position:absolute;z-index:7;right:max(18px,calc(50% - 222px));bottom:calc(78px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;
+.fab{position:absolute;z-index:7;right:max(18px,calc(50% - 242px));bottom:calc(86px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;
   background:var(--gold);color:var(--ink);display:grid;place-items:center;box-shadow:0 8px 20px #0E5E5440}
-.fab svg{width:28px;height:28px}
+.fab svg{width:30px;height:30px}
 
 /* 底部抽屜 */
 .scrim{position:fixed;inset:0;background:#17221F70;z-index:9;opacity:0;pointer-events:none;transition:opacity .25s}
 .scrim.open{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;max-width:480px;margin:0 auto;background:var(--paper);border-radius:22px 22px 0 0;
-  padding:10px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;max-width:520px;margin:0 auto;max-height:90%;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--paper);border-radius:22px 22px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));
+  transform:translateY(105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s}
 .sheet.open{transform:none;visibility:visible}
-.grip{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
-.sheet h3{margin:0 0 12px;font-size:17px}
-.amount-in{width:100%;border:0;border-bottom:2px solid var(--line);font:600 46px var(--num);padding:0 0 6px;margin-bottom:16px;color:var(--ink);background:none;border-radius:0}
+.grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.sheet h3{margin:0 0 14px;font-size:20px;display:flex;justify-content:space-between;align-items:center}
+.x{font-size:26px;color:var(--mute);width:36px;height:36px}
+.amount-in{width:100%;border:0;border-bottom:2px solid var(--line);font:600 52px var(--num);padding:0 0 6px;margin-bottom:16px;color:var(--ink);background:none;border-radius:0}
 .amount-in:focus{outline:none;border-bottom-color:var(--hero)}
 .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
-.cats button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 0;border-radius:14px;font-size:13px;border:1.5px solid transparent}
-.cats button span{font-size:22px}
+.cats button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;border-radius:14px;font-size:15px;border:1.5px solid transparent}
+.cats button span{font-size:26px}
 .cats button[aria-pressed=true]{border-color:var(--hero);background:#EEF5F3;font-weight:600}
-.field{display:flex;gap:10px;margin-bottom:14px}
-.field input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;background:#F7F9F8}
-.check{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:14px}
-.primary{width:100%;background:var(--hero);color:#fff;border-radius:14px;padding:15px;font-weight:700;font-size:16px}
+.field{display:flex;gap:10px;margin-bottom:12px}
+.field input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:#F7F9F8}
+.field label{flex:1;font-size:14px;color:var(--mute)}.field label input{width:100%;margin-top:4px}
+.check{display:flex;gap:8px;align-items:center;font-size:16px;margin-bottom:14px}
+.primary{width:100%;background:var(--hero);color:#fff;border-radius:14px;padding:16px;font-weight:700;font-size:17px}
 .primary:disabled{opacity:.4}
-.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;z-index:11;opacity:0;transition:opacity .2s;pointer-events:none}
+.kind{display:flex;background:#EEF2F1;border-radius:11px;padding:3px;margin-bottom:14px}
+.kind button{flex:1;padding:9px;border-radius:9px;font-size:16px;color:var(--mute)}.kind button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(160px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;z-index:11;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 .gate{max-width:420px;margin:30vh auto 0;padding:0 24px;text-align:center}
-.gate input{width:100%;margin:14px 0;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit}
+.gate input{width:100%;margin:14px 0;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body>
@@ -155,7 +173,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   <div class="bar">
     <div class="period"><button id="prev" aria-label="上一期">‹</button><b id="label"></b><button id="next" aria-label="下一期">›</button></div>
     <div class="seg" role="group" aria-label="期間">
-      <button data-u="d" aria-pressed="false">日</button><button data-u="m" aria-pressed="true">月</button><button data-u="y" aria-pressed="false">年</button>
+      <button data-u="d" aria-pressed="false">日</button><button data-u="m" aria-pressed="true">月</button><button data-u="y" aria-pressed="false">年</button><button data-u="c" aria-pressed="false">自訂</button>
     </div>
   </div>
   <div class="big" id="heroLabel"></div>
@@ -200,39 +218,45 @@ const EXPENSE = Object.keys(CAT).filter(c => !INCOME.includes(c));
 const isInc = r => INCOME.includes(r.c);
 const LEN = { d: 10, m: 7, y: 4 };
 const pad = n => String(n).padStart(2, '0');
+const addDays = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()); };
+const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
+// 自訂期間的 key 是 "起~迄"
+function inPeriod(d, unit, key) {
+  if (unit !== 'c') return d.slice(0, LEN[unit]) === key;
+  const [f, t] = key.split('~'); return d >= f && d <= t;
+}
 function shift(key, unit, n) {
+  if (unit === 'c') { const [f, t] = key.split('~'), len = dayDiff(f, t) + 1; return addDays(f, n * len) + '~' + addDays(t, n * len); }
   if (unit === 'y') return String(+key + n);
   if (unit === 'm') { const [y, m] = key.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
-  const d = new Date(key + 'T00:00:00'); d.setDate(d.getDate() + n);
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  return addDays(key, n);
 }
 // 日均要除的天數：本期還沒過完就算到今天
 function periodDays(unit, key, today) {
   if (unit === 'd') return 1;
+  if (unit === 'c') { const [f, t] = key.split('~'); return Math.max(1, dayDiff(f, t < today ? t : today) + 1); }
   const y = +key.slice(0, 4);
   if (unit === 'm') return key === today.slice(0, 7) ? +today.slice(8) : new Date(y, +key.slice(5), 0).getDate();
-  if (key === today.slice(0, 4)) return Math.round((new Date(today) - new Date(y + '-01-01')) / 864e5) + 1;
+  if (key === today.slice(0, 4)) return dayDiff(y + '-01-01', today) + 1;
   return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365;
 }
 function agg(D, unit, key, today) {
-  const inP = r => r.d.slice(0, LEN[unit]) === key;
-  const all = D.spend.filter(inP), stock = D.stock.filter(inP);
+  const all = D.spend.filter(r => inPeriod(r.d, unit, key)), stock = D.stock.filter(r => inPeriod(r.d, unit, key));
   const spend = all.filter(r => !isInc(r)), income = all.filter(isInc);
   const sum = a => a.reduce((s, r) => s + r.a, 0);
-  const total = sum(spend), incTotal = sum(income);
-  const prev = sum(D.spend.filter(r => !isInc(r) && r.d.slice(0, LEN[unit]) === shift(key, unit, -1)));
+  const total = sum(spend), incTotal = sum(income), pk = shift(key, unit, -1);
+  const prev = sum(D.spend.filter(r => !isInc(r) && inPeriod(r.d, unit, pk)));
   const group = rows => { const by = {}, t = sum(rows); rows.forEach(r => by[r.c] = (by[r.c] || 0) + r.a);
     return Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, a]) => ({ c, a, p: t ? a / t : 0 })); };
-  const cats = group(spend), incCats = group(income);
-  let trend = null;
-  if (unit !== 'd') {
-    const n = unit === 'm' ? new Date(+key.slice(0, 4), +key.slice(5), 0).getDate() : 12;
-    trend = Array(n).fill(0);
-    spend.forEach(r => trend[+(unit === 'm' ? r.d.slice(8, 10) : r.d.slice(5, 7)) - 1] += r.a);
-  }
+  // 趨勢：月 → 每日、年 → 每月、自訂（≤ 62 天）→ 每日
+  let trend = null, start = null;
+  if (unit === 'm') { trend = Array(new Date(+key.slice(0, 4), +key.slice(5), 0).getDate()).fill(0); start = key + '-01'; }
+  if (unit === 'y') trend = Array(12).fill(0);
+  if (unit === 'c') { const [f, t] = key.split('~'), n = dayDiff(f, t) + 1; if (n <= 62) { trend = Array(n).fill(0); start = f; } }
+  if (trend) spend.forEach(r => trend[unit === 'y' ? +r.d.slice(5, 7) - 1 : dayDiff(start, r.d)] += r.a);
   return {
     total, prev, change: prev ? (total - prev) / prev : null, avg: total / periodDays(unit, key, today),
-    cats, trend, spend, stock, all, income, incTotal, incCats,
+    cats: group(spend), incCats: group(income), trend, start, spend, stock, all, income, incTotal,
     buy: stock.filter(r => r.a < 0).reduce((s, r) => s - r.a, 0),
     sell: stock.filter(r => r.a > 0).reduce((s, r) => s + r.a, 0),
   };
@@ -242,6 +266,13 @@ function yearly(D, year) {
   const m = Array.from({ length: 12 }, () => ({ inc: 0, exp: 0 }));
   D.spend.forEach(r => { if (r.d.slice(0, 4) === year) m[+r.d.slice(5, 7) - 1][isInc(r) ? 'inc' : 'exp'] += r.a; });
   return m;
+}
+// 單一類別的細節：筆數、平均、最大、最常去的商店
+function catDetail(rows, c) {
+  const rs = rows.filter(r => r.c === c), total = rs.reduce((s, r) => s + r.a, 0), by = {};
+  rs.forEach(r => { const k = r.m || c; by[k] = by[k] || { n: 0, a: 0 }; by[k].n++; by[k].a += r.a; });
+  return { rows: rs, total, n: rs.length, avg: rs.length ? total / rs.length : 0, max: rs.reduce((m, r) => r.a > (m ? m.a : -1) ? r : m, null),
+    shops: Object.entries(by).sort((a, b) => b[1].a - a[1].a).slice(0, 6) };
 }
 function byDay(rows) {
   const g = {}; rows.forEach(r => (g[r.d] = g[r.d] || []).push(r));
@@ -255,37 +286,46 @@ const $ = id => document.getElementById(id);
 const fmt = n => Math.round(n).toLocaleString('zh-TW');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
-const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-const WK = '日一二三四五六', unitWord = { d: '天', m: '月', y: '年' };
+const now = () => new Date(Date.now() + 8 * 3600e3).toISOString();
+const today = now().slice(0, 10);
+const WK = '日一二三四五六', unitWord = { d: '天', m: '月', y: '年', c: '期間' };
 
 // 金鑰：網址 #k=… 或這支手機記住的那組（加入主畫面後網址可能不帶 #）
 let K = new URLSearchParams(location.hash.slice(1)).get('k') || store.get('ledgerKey');
-let D = null, unit = 'm', key = today.slice(0, 7), view = 'home', catFilter = null;
+let D = null, unit = 'm', key = today.slice(0, 7), view = 'home', catFilter = null, selBar = null;
 
-const dayLabel = d => +d.slice(5, 7) + '/' + +d.slice(8) + ' 週' + WK[new Date(d + 'T00:00:00').getDay()];
+const md = d => +d.slice(5, 7) + '/' + +d.slice(8);
+const dayLabel = d => md(d) + ' 週' + WK[new Date(d + 'T00:00:00').getDay()];
 function periodLabel() {
+  if (unit === 'c') { const [f, t] = key.split('~'); return md(f) + '–' + md(t); }
   if (unit === 'y') return key + ' 年';
-  if (unit === 'm') return (key.slice(0, 4) === today.slice(0, 4) ? '' : key.slice(0, 4) + ' / ') + +key.slice(5) + ' 月';
+  if (unit === 'm') return (key.slice(0, 4) === today.slice(0, 4) ? '' : key.slice(0, 4) + '/') + +key.slice(5) + ' 月';
   return dayLabel(key);
 }
 const icon = c => `<span class="ico" style="background:${CAT[c].c}1A">${CAT[c].e}</span>`;
 const emptyBlock = (e, t, s) => `<div class="empty"><div class="e">${e}</div><b>${t}</b>${s}</div>`;
 
-function donut(cats, total) {
-  const R = 54, C = 2 * Math.PI * R; let off = 0;
-  const segs = cats.map(x => { const len = x.p * C, gap = cats.length > 1 ? 1.5 : 0;
-    const s = `<circle r="${R}" cx="66" cy="66" fill="none" stroke="${CAT[x.c].c}" stroke-width="18" stroke-dasharray="${Math.max(len - gap, .01)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 66 66)"/>`;
+function donut(cats, total, size = 150, focus = null) {
+  const sw = size * .15, R = size / 2 - sw / 2 - 2, C = 2 * Math.PI * R, c0 = size / 2; let off = 0;
+  const segs = cats.map(x => { const len = x.p * C, gap = cats.length > 1 ? 1.5 : 0, dim = focus && focus !== x.c;
+    const s = `<circle data-cat="${x.c}" r="${R}" cx="${c0}" cy="${c0}" fill="none" stroke="${CAT[x.c].c}" stroke-opacity="${dim ? .18 : 1}" stroke-width="${focus === x.c ? sw * 1.25 : sw}" stroke-dasharray="${Math.max(len - gap, .01)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 ${c0} ${c0})"/>`;
     off += len; return s; }).join('');
-  return `<div class="donut"><svg width="132" height="132" role="img" aria-label="支出類別占比">${segs}</svg><div class="mid"><span>${cats.length} 類</span><b class="num" style="font-size:${fmt(total).length > 6 ? 17 : 22}px">$${fmt(total)}</b></div></div>`;
+  const f = focus && cats.find(x => x.c === focus), val = f ? f.a : total, lab = f ? `${f.c} ${(f.p * 100).toFixed(0)}%` : cats.length + ' 類';
+  return `<div class="donut" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}" role="img" aria-label="類別占比">${segs}</svg><div class="mid"><span>${lab}</span><b class="num" style="font-size:${size / (fmt(val).length > 6 ? 8 : 6.5)}px">$${fmt(val)}</b></div></div>`;
+}
+
+function setUnit(u, k) {
+  unit = u; key = k; selBar = null;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.u === u));
 }
 
 function renderHero(a) {
   $('label').textContent = periodLabel();
-  const cur = key === today.slice(0, LEN[unit]);
-  $('heroLabel').textContent = (unit === 'd' ? (cur ? '今天' : dayLabel(key)) : unit === 'm' ? (cur ? '這個月' : +key.slice(5) + ' 月') : (cur ? '今年' : key + ' 年')) + '支出';
+  const cur = unit === 'c' ? false : key === today.slice(0, LEN[unit]);
+  $('heroLabel').textContent = (unit === 'c' ? periodLabel() + ' ' : unit === 'd' ? (cur ? '今天' : dayLabel(key)) : unit === 'm' ? (cur ? '這個月' : +key.slice(5) + ' 月') : (cur ? '今年' : key + ' 年')) + '支出';
   $('total').textContent = D ? fmt(a.total) : '—';
   const cmp = a.change === null ? '' : `<span>比上個${unitWord[unit]} <b class="${a.change > 0 ? 'up' : 'down'}">${a.change > 0 ? '▲' : '▼'} ${Math.abs(a.change * 100).toFixed(0)}%</b></span>`;
-  $('facts').innerHTML = `<span><b class="num">${a.spend.length}</b> 筆</span>` + (unit === 'd' ? '' : `<span>日均 <b class="num">$${fmt(a.avg)}</b></span>`) + (a.incTotal ? `<span>收入 <b class="num">$${fmt(a.incTotal)}</b></span>` : cmp);
+  $('facts').innerHTML = `<span><b class="num">${a.spend.length}</b> 筆</span>` + (unit === 'd' ? '' : `<span>日均 <b class="num">$${fmt(a.avg)}</b></span>`) + (a.incTotal ? `<span>收入 <b class="num">$${fmt(a.incTotal)}</b></span>` : '') + cmp;
   const b = $('budget'); b.hidden = unit !== 'm' || !D;
   if (!b.hidden) {
     if (!D.budget) b.innerHTML = `<div class="row"><span>設定每月預算，快超支時這條會變紅</span><b>設定</b></div>`;
@@ -294,22 +334,35 @@ function renderHero(a) {
   }
 }
 
+function legend(cats) {
+  return '<ul class="legend">' + cats.slice(0, 6).map(x => `<li><button data-cat="${x.c}"><i style="background:${CAT[x.c].c}"></i><span>${x.c}</span><span>${(x.p * 100).toFixed(0)}%</span></button></li>`).join('') + '</ul>';
+}
+
+// 趨勢長條：點一下看金額，再點「看明細」跳進那天／那月
+function barLabel(i, a) {
+  if (unit === 'y') return { text: (i + 1) + ' 月', go: () => setUnit('m', key + '-' + pad(i + 1)) };
+  const d = addDays(a.start, i); return { text: dayLabel(d), go: () => { setUnit('d', d); view = 'list'; } };
+}
+function renderTrend(a) {
+  $('trendCard').hidden = !a.trend || !a.spend.length;
+  if ($('trendCard').hidden) return;
+  const max = Math.max(...a.trend), nowIdx = unit === 'y' ? (key === today.slice(0, 4) ? +today.slice(5, 7) - 1 : -1) : (a.start ? dayDiff(a.start, today) : -1);
+  const n = a.trend.length, step = n > 20 ? 5 : n > 10 ? 2 : 1;
+  const pick = selBar === null ? '' : `<div class="pick"><span>${barLabel(selBar, a).text}　<b class="num">$${fmt(a.trend[selBar])}</b></span><button class="link" data-drill="${selBar}">看明細 ›</button></div>`;
+  $('trendCard').innerHTML = `<h2>${unit === 'y' ? '每月支出' : '每日支出'}<span>最高 $${fmt(max)}</span></h2>${pick}<div class="bars">` +
+    a.trend.map((v, i) => `<button data-bar="${i}" aria-pressed="${i === selBar}" class="${i === nowIdx ? 'now' : v === max ? 'hi' : ''}" aria-label="${barLabel(i, a).text} $${fmt(v)}"><i style="height:${v / max * 100}%"></i></button>`).join('') + '</div><div class="axis">' +
+    a.trend.map((_, i) => `<span>${unit === 'y' ? i + 1 : (i === 0 || (i + 1) % step === 0) ? (unit === 'c' ? +addDays(a.start, i).slice(8) : i + 1) : ''}</span>`).join('') + '</div>';
+}
+
 function renderHome(a) {
   if (!a.cats.length) {
-    $('catCard').innerHTML = emptyBlock('🧾', '這段期間還沒有支出', 'Apple Pay 付款會自動記錄，現金按右下角 ＋');
+    $('catCard').innerHTML = emptyBlock('🧾', '這段期間還沒有支出', 'Apple Pay 和國泰刷卡會自動記錄，現金按右下角 ＋');
     $('trendCard').hidden = true; return;
   }
-  $('catCard').innerHTML = `<h2>支出類別</h2><div class="split">${donut(a.cats, a.total)}<ul class="legend">` +
-    a.cats.slice(0, 5).map(x => `<li><i style="background:${CAT[x.c].c}"></i><span>${x.c}</span><span>${(x.p * 100).toFixed(0)}%</span></li>`).join('') + `</ul></div><ul class="rank">` +
+  $('catCard').innerHTML = `<h2>支出類別<span>點類別看細節</span></h2><div class="split">${donut(a.cats, a.total)}${legend(a.cats)}</div><ul class="rank">` +
     a.cats.map(x => `<li><button data-cat="${x.c}">${icon(x.c)}<div><span class="nm">${x.c}</span><span class="pc">${a.spend.filter(r => r.c === x.c).length} 筆</span>
-      <div class="bar2"><i style="width:${x.p * 100}%;background:${CAT[x.c].c}"></i></div></div><span class="amt num">$${fmt(x.a)}</span></button></li>`).join('') + '</ul>';
-  $('trendCard').hidden = !a.trend;
-  if (a.trend) {
-    const max = Math.max(...a.trend), now = unit === 'm' ? (key === today.slice(0, 7) ? +today.slice(8) - 1 : -1) : (key === today.slice(0, 4) ? +today.slice(5, 7) - 1 : -1);
-    $('trendCard').innerHTML = `<h2>${unit === 'm' ? '每日支出' : '每月支出'}<span>最高 $${fmt(max)}</span></h2><div class="bars">` +
-      a.trend.map((v, i) => `<i class="${i === now ? 'now' : v === max ? 'hi' : ''}" style="height:${v / max * 100}%" title="${i + 1}：$${fmt(v)}"></i>`).join('') + '</div><div class="axis">' +
-      a.trend.map((_, i) => `<span>${unit === 'y' ? i + 1 : (i === 0 || (i + 1) % 5 === 0) ? i + 1 : ''}</span>`).join('') + '</div>';
-  }
+      <div class="bar2"><i style="width:${x.p * 100}%;background:${CAT[x.c].c}"></i></div></div><span class="amt num">$${fmt(x.a)}<span class="chev">›</span></span></button></li>`).join('') + '</ul>';
+  renderTrend(a);
 }
 
 function renderList(a) {
@@ -317,38 +370,37 @@ function renderList(a) {
   $('filter').innerHTML = catFilter ? `<button class="chip" id="clearFilter">${CAT[catFilter].e} 只看${catFilter}　✕</button>` : '';
   const days = byDay(rows);
   $('days').innerHTML = days.length ? days.map(g => `<section class="day"><header><span>${dayLabel(g.d)}</span><span class="num">${g.total < 0 ? '-' : '+'}$${fmt(Math.abs(g.total))}</span></header><ul>` +
-    g.rows.map(r => `<li><button class="tx" data-row="${r.row}">${icon(r.c)}<div style="min-width:0"><div class="m">${esc(r.m || r.c)}</div><div class="s">${r.c}　${r.t || '手動記錄'}</div></div><span class="amt num ${isInc(r) ? 'in' : ''}">${isInc(r) ? '+' : '-'}$${fmt(r.a)}</span></button></li>`).join('') +
+    g.rows.map(r => `<li><button class="tx" data-row="${r.row}">${icon(r.c)}<div style="min-width:0"><div class="m">${esc(r.m || r.c)}</div><div class="s">${r.c}　${r.t || ''}${r.src === '手動' ? '　手動' : ''}</div></div><span class="amt num ${isInc(r) ? 'in' : ''}">${isInc(r) ? '+' : '-'}$${fmt(r.a)}</span></button></li>`).join('') +
     '</ul></section>').join('') : `<div class="card">${emptyBlock('🔍', catFilter ? '這段期間沒有' + catFilter : '這段期間沒有紀錄', '換個期間看看')}</div>`;
 }
 
 function structure(title, cats, total, emptyText) {
   if (!cats.length) return `<div class="card"><h2>${title}</h2>${emptyBlock('📊', '還沒有資料', emptyText)}</div>`;
-  return `<div class="card"><h2>${title}<span>$${fmt(total)}</span></h2><div class="split">${donut(cats, total)}<ul class="legend">` +
-    cats.map(x => `<li><i style="background:${CAT[x.c].c}"></i><span>${x.c}</span><span>${(x.p * 100).toFixed(0)}%　$${fmt(x.a)}</span></li>`).join('') + '</ul></div></div>';
+  return `<div class="card"><h2>${title}<span>$${fmt(total)}</span></h2><div class="split">${donut(cats, total, 140)}${legend(cats)}</div></div>`;
 }
 function renderAnalysis(a) {
   const net = a.incTotal - a.total, rate = a.incTotal ? net / a.incTotal : null, year = key.slice(0, 4);
-  const per = unit === 'd' ? '這天' : unit === 'm' ? '這個月' : '今年';
+  const per = periodLabel() + ' ';
   let html = `<div class="card"><h2>${per}收支</h2><div class="trio">
     <div><span>收入</span><b class="num in">$${fmt(a.incTotal)}</b></div><div><span>支出</span><b class="num">$${fmt(a.total)}</b></div>
     <div><span>結餘</span><b class="num" style="color:${net < 0 ? 'var(--red)' : 'var(--teal)'}">${net < 0 ? '-' : ''}$${fmt(Math.abs(net))}</b></div></div>` +
-    (rate === null ? '<p class="hint">還沒有收入紀錄。按右下角 ＋，切到「收入」就能記薪水，算出儲蓄率。</p>'
+    (rate === null ? '<p class="hint">還沒有收入紀錄。按右下角 ＋，切到「收入」記薪水，就會算出儲蓄率。</p>'
       : `<div class="rate"><span>儲蓄率</span><b class="num">${(rate * 100).toFixed(0)}%</b></div><div class="track2"><i style="width:${Math.max(0, Math.min(rate, 1)) * 100}%"></i></div>`) + '</div>';
-  const y = yearly(D, year), max = Math.max(1, ...y.map(m => Math.max(m.inc, m.exp))), cur = year === today.slice(0, 4) ? +today.slice(5, 7) - 1 : 11;
+  const y = yearly(D, year), max = Math.max(1, ...y.map(m => Math.max(m.inc, m.exp))), selM = unit === 'm' ? +key.slice(5) - 1 : -1;
   html += `<div class="card"><h2>${year} 每月收支<span><i class="dot" style="background:var(--teal)"></i>收入　<i class="dot" style="background:#E8833A"></i>支出</span></h2><div class="pairs">` +
-    y.map((m, i) => `<div class="${unit !== 'd' && i === +key.slice(5, 7) - 1 && unit === 'm' ? 'sel' : ''}"><i style="height:${m.inc / max * 100}%;background:var(--teal)"></i><i style="height:${m.exp / max * 100}%;background:#E8833A"></i></div>`).join('') +
+    y.map((m, i) => `<button data-month="${i}" class="${i === selM ? 'sel' : ''}" aria-label="${i + 1} 月"><i style="height:${m.inc / max * 100}%;background:var(--teal)"></i><i style="height:${m.exp / max * 100}%;background:#E8833A"></i></button>`).join('') +
     '</div><div class="axis">' + y.map((_, i) => `<span>${i + 1}</span>`).join('') + '</div><ul class="months">' +
-    y.map((m, i) => i > cur || (!m.inc && !m.exp) ? '' : `<li><span>${i + 1} 月</span><span class="num in">+$${fmt(m.inc)}</span><span class="num">-$${fmt(m.exp)}</span><b class="num" style="color:${m.inc - m.exp < 0 ? 'var(--red)' : 'var(--teal)'}">${m.inc - m.exp < 0 ? '-' : '+'}$${fmt(Math.abs(m.inc - m.exp))}</b></li>`).reverse().join('') + '</ul></div>';
-  html += structure('支出結構', a.cats, a.total, 'Apple Pay 付款會自動記錄') + structure('收入來源', a.incCats, a.incTotal, '按右下角 ＋，切到「收入」記錄');
+    y.map((m, i) => (!m.inc && !m.exp) ? '' : `<li><button data-month="${i}"><span>${i + 1} 月</span><span class="num in">+$${fmt(m.inc)}</span><span class="num">-$${fmt(m.exp)}</span><b class="num" style="color:${m.inc - m.exp < 0 ? 'var(--red)' : 'var(--teal)'}">${m.inc - m.exp < 0 ? '-' : '+'}$${fmt(Math.abs(m.inc - m.exp))}</b></button></li>`).reverse().join('') + '</ul></div>';
+  html += structure('支出結構', a.cats, a.total, 'Apple Pay 和國泰刷卡會自動記錄') + structure('收入來源', a.incCats, a.incTotal, '按右下角 ＋，切到「收入」記錄');
   $('analysis').innerHTML = html;
 }
 
 function renderStock(a) {
   const net = a.sell - a.buy;
   $('trio').innerHTML = `<div><span>買進</span><b class="num">$${fmt(a.buy)}</b></div><div><span>賣出</span><b class="num">$${fmt(a.sell)}</b></div><div><span>淨交割</span><b class="num ${net >= 0 ? 'in' : ''}" style="${net < 0 ? 'color:var(--red)' : ''}">${net < 0 ? '-' : '+'}$${fmt(Math.abs(net))}</b></div>`;
-  const days = byDay(a.stock);
+  const days = byDay(a.stock.map(r => ({ ...r, c: '其他', a: -r.a })));
   $('trades').innerHTML = days.length ? days.map(g => `<section class="day"><header><span>${dayLabel(g.d)}</span></header><ul>` +
-    g.rows.map(r => `<li><div class="tx"><span class="tag ${r.a < 0 ? 'buy' : 'sell'}">${r.a < 0 ? '買' : '賣'}</span><div style="min-width:0"><div class="m">${esc(r.name)} <span class="s">${esc(r.code)}</span></div><div class="s">${r.sh} 股　@ ${r.p}</div></div><span class="amt num ${r.a > 0 ? 'in' : ''}">${r.a < 0 ? '-' : '+'}$${fmt(Math.abs(r.a))}</span></div></li>`).join('') +
+    g.rows.map(r => { const v = -r.a; return `<li><div class="tx"><span class="tag ${v < 0 ? 'buy' : 'sell'}">${v < 0 ? '買' : '賣'}</span><div style="min-width:0"><div class="m">${esc(r.name)} <span class="s">${esc(r.code)}</span></div><div class="s">${r.sh} 股　@ ${r.p}</div></div><span class="amt num ${v > 0 ? 'in' : ''}">${v < 0 ? '-' : '+'}$${fmt(Math.abs(v))}</span></div></li>`; }).join('') +
     '</ul></section>').join('') : `<div class="card">${emptyBlock('📈', '這段期間沒有成交', '國泰證券的成交回報信會自動匯入')}</div>`;
 }
 
@@ -358,6 +410,7 @@ function render() {
   ['home', 'list', 'analysis', 'stock'].forEach(v => $('v-' + v).hidden = v !== view);
   document.querySelectorAll('.tabs [data-v]').forEach(b => b.dataset.v === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if (D) ({ home: renderHome, list: renderList, analysis: renderAnalysis, stock: renderStock })[view](a);
+  return a;
 }
 
 // ── 資料：先顯示上次快取，再向 Google 抓最新 ──
@@ -376,8 +429,8 @@ async function post(body) {
 }
 
 // ── 抽屜 ──
-function openSheet(html, bind) { $('sheetBody').innerHTML = html; $('sheet').classList.add('open'); $('scrim').classList.add('open'); bind(); }
-function closeSheet() { $('sheet').classList.remove('open'); $('scrim').classList.remove('open'); }
+function openSheet(html, bind) { $('sheetBody').innerHTML = html; $('sheet').scrollTop = 0; $('sheet').classList.add('open'); $('scrim').classList.add('open'); bind && bind(); }
+function closeSheet() { document.activeElement && document.activeElement.blur(); $('sheet').classList.remove('open'); $('scrim').classList.remove('open'); fixScroll(); }
 let tt; function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2000); }
 const catGrid = (sel, list = EXPENSE) => '<div class="cats">' + list.map(c => `<button data-c="${c}" aria-pressed="${c === sel}"><span>${CAT[c].e}</span>${c}</button>`).join('') + '</div>';
 function pickCats(onPick) { $('sheetBody').querySelectorAll('.cats button').forEach(b => b.onclick = () => {
@@ -386,15 +439,32 @@ function saving(btn, job, done) {
   btn.disabled = true; btn.textContent = '儲存中…';
   job().then(done).catch(e => { toast('沒有存到：' + e.message); btn.disabled = false; btn.textContent = '再試一次'; });
 }
+const head = t => `<h3><span>${t}</span><button class="x" data-close aria-label="關閉">✕</button></h3>`;
+
+// 類別細節：放大的環狀圖 + 統計 + 常去商店
+function openCatDetail(c) {
+  const a = agg(D, unit, key, today), inc = INCOME.includes(c), cats = inc ? a.incCats : a.cats, total = inc ? a.incTotal : a.total;
+  const x = catDetail(a.all, c);
+  openSheet(head(`${CAT[c].e} ${c}　<span class="num" style="color:var(--mute);font-size:16px">${periodLabel()}</span>`) +
+    `<div style="display:flex;justify-content:center">${donut(cats, total, 240, c)}</div>
+    <div class="stats"><div><span>金額</span><b class="num">$${fmt(x.total)}</b></div><div><span>占${inc ? '收入' : '支出'}</span><b class="num">${total ? (x.total / total * 100).toFixed(1) : 0}%</b></div>
+    <div><span>筆數</span><b class="num">${x.n}</b></div><div><span>平均每筆</span><b class="num">$${fmt(x.avg)}</b></div></div>` +
+    (x.max ? `<p class="hint" style="margin:0 0 12px">最大一筆：${esc(x.max.m)}　${md(x.max.d)}　<b class="num">$${fmt(x.max.a)}</b></p>` : '') +
+    `<h3 style="font-size:17px;margin:4px 0 4px">${inc ? '來源' : '最常去的商店'}</h3><ul class="mlist">` +
+    x.shops.map(([m, v]) => `<li><span>${esc(m)}</span><span class="num">${v.n} 筆　$${fmt(v.a)}</span></li>`).join('') + '</ul>' +
+    `<button class="primary" data-golist="${c}">看全部 ${x.n} 筆明細</button>`);
+}
 
 function openAdd() {
   if (!D) return toast('資料還在載入');
   let cat = '餐飲';
-  openSheet(`<h3>記一筆</h3><div class="kind" role="group" aria-label="類型"><button data-k="exp" aria-pressed="true">支出</button><button data-k="inc" aria-pressed="false">收入</button></div>
+  const t = now();
+  openSheet(head('記一筆') + `<div class="kind" role="group" aria-label="類型"><button data-k="exp" aria-pressed="true">支出</button><button data-k="inc" aria-pressed="false">收入</button></div>
     <input class="amount-in num" id="amt" inputmode="decimal" placeholder="0" aria-label="金額"><div id="catWrap">${catGrid(cat)}</div>
-    <div class="field"><input id="note" placeholder="備註，例如：午餐" maxlength="50"><input id="date" type="date" value="${today}" aria-label="日期" style="flex:0 0 140px"></div>
+    <div class="field"><input id="note" placeholder="備註，例如：午餐" maxlength="50" aria-label="備註"></div>
+    <div class="field"><label>日期<input id="date" type="date" value="${t.slice(0, 10)}"></label><label>時間<input id="time" type="time" value="${t.slice(11, 16)}"></label></div>
     <button class="primary" id="save">儲存</button>`, () => {
-    pickCats(c => cat = c); setTimeout(() => $('amt').focus(), 300);
+    pickCats(c => cat = c);
     $('sheetBody').querySelectorAll('.kind button').forEach(b => b.onclick = () => {
       $('sheetBody').querySelectorAll('.kind button').forEach(x => x.setAttribute('aria-pressed', x === b));
       const list = b.dataset.k === 'inc' ? INCOME : EXPENSE; cat = list[0];
@@ -402,10 +472,10 @@ function openAdd() {
       $('note').placeholder = b.dataset.k === 'inc' ? '備註，例如：12 月薪水' : '備註，例如：午餐';
     });
     $('save').onclick = () => {
-      const amt = Number($('amt').value), note = $('note').value.trim(), date = $('date').value;
+      const amt = Number($('amt').value), note = $('note').value.trim(), date = $('date').value, time = $('time').value || '12:00';
       if (!(amt > 0)) return toast('請輸入金額');
-      saving($('save'), () => post({ action: 'add', amount: amt, cat, note, date }), r => {
-        D.spend.push({ row: r.row, d: date, t: '', a: amt, m: note || cat, src: '手動', c: cat });
+      saving($('save'), () => post({ action: 'add', amount: amt, cat, note, date, time }), r => {
+        D.spend.push({ row: r.row, d: date, t: time, a: amt, m: note || cat, src: '手動', c: cat });
         store.set('ledgerData', JSON.stringify(D)); closeSheet(); toast('已儲存'); render();
       });
     };
@@ -414,7 +484,7 @@ function openAdd() {
 function openRecat(row) {
   const r = D.spend.find(x => x.row === row); if (!r) return;
   let cat = r.c;
-  openSheet(`<h3>${esc(r.m || r.c)}　<span class="num">$${fmt(r.a)}</span></h3>${catGrid(cat, isInc(r) ? INCOME : EXPENSE)}
+  openSheet(head(`${esc(r.m || r.c)}`) + `<p class="hint" style="margin:-8px 0 14px">${dayLabel(r.d)} ${r.t || ''}　<b class="num" style="font-size:20px;color:var(--ink)">$${fmt(r.a)}</b></p>${catGrid(cat, isInc(r) ? INCOME : EXPENSE)}
     ${r.src === '手動' ? '' : `<label class="check"><input type="checkbox" id="remember" checked> 以後「${esc(r.m)}」都歸到這一類</label>`}
     <button class="primary" id="save">更改類別</button>`, () => {
     pickCats(c => cat = c);
@@ -428,11 +498,23 @@ function openRecat(row) {
   });
 }
 function openBudget() {
-  openSheet(`<h3>每月預算</h3><input class="amount-in num" id="bud" inputmode="numeric" placeholder="0" value="${D.budget || ''}" aria-label="每月預算">
+  openSheet(head('每月預算') + `<input class="amount-in num" id="bud" inputmode="numeric" placeholder="0" value="${D.budget || ''}" aria-label="每月預算">
     <button class="primary" id="save">儲存預算</button>`, () => {
-    setTimeout(() => $('bud').focus(), 300);
     $('save').onclick = () => { const n = Math.round(Number($('bud').value) || 0);
       saving($('save'), () => post({ action: 'budget', budget: n }), () => { D.budget = n; store.set('ledgerData', JSON.stringify(D)); closeSheet(); toast('已儲存預算'); render(); }); };
+  });
+}
+function openRange() {
+  const [f0, t0] = unit === 'c' ? key.split('~') : [today.slice(0, 8) + '01', today];
+  openSheet(head('自訂期間') + `<div class="field"><label>開始<input id="rf" type="date" value="${f0}"></label><label>結束<input id="rt" type="date" value="${t0}"></label></div>
+    <div class="field" style="gap:8px;flex-wrap:wrap">${[['近 7 天', 6], ['近 30 天', 29], ['近 90 天', 89]].map(([l, n]) => `<button class="chip" style="background:#EEF2F1;color:var(--ink);margin:0" data-quick="${n}">${l}</button>`).join('')}</div>
+    <button class="primary" id="save">套用</button>`, () => {
+    $('sheetBody').querySelectorAll('[data-quick]').forEach(b => b.onclick = () => { $('rf').value = addDays(today, -b.dataset.quick); $('rt').value = today; });
+    $('save').onclick = () => {
+      let f = $('rf').value, t = $('rt').value; if (!f || !t) return toast('請選開始和結束日期');
+      if (f > t) [f, t] = [t, f];
+      setUnit('c', f + '~' + t); closeSheet(); render();
+    };
   });
 }
 
@@ -443,21 +525,29 @@ function showGate(msg) {
 }
 $('gateGo').onclick = () => { const v = $('gateKey').value.trim(); if (!v) return; K = v; store.set('ledgerKey', K); $('gate').hidden = true; $('app').hidden = false; load(); };
 
-// ── 事件 ──
-document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  unit = b.dataset.u; key = today.slice(0, LEN[unit]); render();
-});
-$('prev').onclick = () => { key = shift(key, unit, -1); render(); };
-$('next').onclick = () => { key = shift(key, unit, 1); render(); };
-document.querySelectorAll('.tabs [data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; if (view !== 'list') catFilter = null; render(); $('scroller').scrollTop = 0; });
-$('addBtn').onclick = openAdd;
-$('budget').onclick = openBudget;
-$('scrim').onclick = closeSheet;
+// iOS：鍵盤收起後頁面可能停在被推上去的位置，導致點擊位置和畫面錯開 → 拉回原位
+function fixScroll() { setTimeout(() => { if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); document.body.scrollTop = 0; } }, 60); }
+document.addEventListener('focusout', fixScroll);
+window.addEventListener('scroll', fixScroll);
+if (window.visualViewport) visualViewport.addEventListener('resize', fixScroll);
+
+// ── 事件（全部用一個點擊處理器）──
 document.addEventListener('click', e => {
-  const c = e.target.closest('[data-cat]'); if (c) { catFilter = c.dataset.cat; view = 'list'; render(); $('scroller').scrollTop = 0; }
-  const t = e.target.closest('[data-row]'); if (t) openRecat(+t.dataset.row);
-  if (e.target.closest('#clearFilter')) { catFilter = null; render(); }
+  const t = e.target, q = s => t.closest(s);
+  let el;
+  if ((el = q('.seg button'))) { const u = el.dataset.u; if (u === 'c') return openRange(); setUnit(u, today.slice(0, LEN[u])); return render(); }
+  if (q('#prev') || q('#next')) { key = shift(key, unit, q('#prev') ? -1 : 1); selBar = null; return render(); }
+  if ((el = q('.tabs [data-v]'))) { view = el.dataset.v; if (view !== 'list') catFilter = null; selBar = null; render(); $('scroller').scrollTop = 0; return; }
+  if (q('#addBtn')) return openAdd();
+  if (q('#budget')) return openBudget();
+  if (q('#scrim') || q('[data-close]')) return closeSheet();
+  if ((el = q('[data-golist]'))) { catFilter = el.dataset.golist; view = 'list'; closeSheet(); render(); $('scroller').scrollTop = 0; return; }
+  if ((el = q('[data-cat]'))) return openCatDetail(el.dataset.cat);
+  if ((el = q('[data-bar]'))) { const i = +el.dataset.bar; selBar = selBar === i ? null : i; return renderTrend(agg(D, unit, key, today)); }
+  if ((el = q('[data-drill]'))) { const a = agg(D, unit, key, today); barLabel(+el.dataset.drill, a).go(); render(); $('scroller').scrollTop = 0; return; }
+  if ((el = q('[data-month]'))) { setUnit('m', key.slice(0, 4) + '-' + pad(+el.dataset.month + 1)); return render(); }
+  if ((el = q('[data-row]'))) return openRecat(+el.dataset.row);
+  if (q('#clearFilter')) { catFilter = null; return render(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && K) load(); });  // 從背景切回來就更新
