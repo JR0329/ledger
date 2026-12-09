@@ -75,7 +75,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .empty{text-align:center;padding:26px 8px 10px;color:var(--mute)}
 .empty .e{font-size:38px;margin-bottom:6px}
 .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
-.cta{margin-top:14px;background:var(--hero);color:#fff;border-radius:12px;padding:10px 18px;font-weight:600}
 
 .chip{display:inline-flex;gap:6px;align-items:center;background:var(--ink);color:#fff;border-radius:16px;padding:6px 12px;font-size:13px;margin-bottom:12px}
 .day{margin-bottom:14px}
@@ -88,13 +87,25 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .trio{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
 .trio div+div{border-left:1px solid var(--line)}
 .trio span{font-size:12px;color:var(--mute)}.trio b{display:block;font-size:22px;font-weight:600}
+.hint{margin:12px 0 0;font-size:13px;color:var(--mute)}
+.rate{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-size:13px;color:var(--mute)}.rate b{font-size:22px;color:var(--ink)}
+.track2{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.track2 i{display:block;height:100%;background:var(--teal);border-radius:3px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px;vertical-align:0}
+.pairs{display:flex;align-items:flex-end;gap:6px;height:120px}
+.pairs div{flex:1;display:flex;align-items:flex-end;gap:2px;height:100%;border-radius:4px}.pairs div.sel{background:#F1F4F3}
+.pairs i{flex:1;border-radius:2px 2px 0 0;min-height:2px}
+.months{list-style:none;margin:12px 0 0;padding:0;font-size:14px}
+.months li{display:grid;grid-template-columns:48px 1fr 1fr 1fr;padding:7px 0;border-top:1px solid var(--line);text-align:right}.months li span:first-child{text-align:left;color:var(--mute)}
+.trio b.in{color:var(--teal)}
+.kind{display:flex;background:#EEF2F1;border-radius:10px;padding:3px;margin-bottom:14px}
+.kind button{flex:1;padding:7px;border-radius:8px;font-size:14px;color:var(--mute)}.kind button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700}
 .tag{font-size:12px;font-weight:700;border-radius:8px;width:38px;height:38px;display:grid;place-items:center}
 .tag.buy{background:#FCE7E5;color:var(--red)}.tag.sell{background:#DFF1EC;color:var(--teal)}
 
 /* 底部：三個分頁 + 右側浮動新增鈕 */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#FFFFFFEE;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
   border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
-.tabs nav{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.tabs nav{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 .tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);padding:4px 0}
 .tabs svg{width:24px;height:24px}
 .tabs button[aria-current=page]{color:var(--hero);font-weight:700}
@@ -156,6 +167,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
     <div class="card" id="trendCard"></div>
   </section>
   <section id="v-list" hidden><div id="filter"></div><div id="days"></div></section>
+  <section id="v-analysis" hidden><div id="analysis"></div></section>
   <section id="v-stock" hidden><div class="card trio" id="trio"></div><div id="trades"></div></section>
 </main>
 
@@ -163,6 +175,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 <div class="tabs"><nav>
   <button data-v="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg>總覽</button>
   <button data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>明細</button>
+  <button data-v="analysis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>分析</button>
   <button data-v="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/></svg>股票</button>
 </nav></div>
 </div>
@@ -176,7 +189,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 const CAT = {
   餐飲:{e:'🍜',c:'#E8833A'}, 交通:{e:'🚇',c:'#3D7DD8'}, 購物:{e:'🛍️',c:'#D9507E'}, 日用:{e:'🧺',c:'#2E9E6A'},
   娛樂:{e:'🎬',c:'#8A5CD6'}, 醫療:{e:'💊',c:'#1AA3B5'}, 帳單:{e:'🧾',c:'#C99A12'}, 其他:{e:'📦',c:'#93A09C'},
+  薪資:{e:'💰',c:'#0E7A6B'}, 獎金:{e:'🎁',c:'#E0A21B'}, 投資收益:{e:'📈',c:'#3D7DD8'}, 其他收入:{e:'🪙',c:'#93A09C'},
 };
+const INCOME = ['薪資', '獎金', '投資收益', '其他收入'];
+const EXPENSE = Object.keys(CAT).filter(c => !INCOME.includes(c));
+const isInc = r => INCOME.includes(r.c);
 const LEN = { d: 10, m: 7, y: 4 };
 const pad = n => String(n).padStart(2, '0');
 function shift(key, unit, n) {
@@ -195,11 +212,14 @@ function periodDays(unit, key, today) {
 }
 function agg(D, unit, key, today) {
   const inP = r => r.d.slice(0, LEN[unit]) === key;
-  const spend = D.spend.filter(inP), stock = D.stock.filter(inP);
+  const all = D.spend.filter(inP), stock = D.stock.filter(inP);
+  const spend = all.filter(r => !isInc(r)), income = all.filter(isInc);
   const sum = a => a.reduce((s, r) => s + r.a, 0);
-  const total = sum(spend), prev = sum(D.spend.filter(r => r.d.slice(0, LEN[unit]) === shift(key, unit, -1)));
-  const by = {}; spend.forEach(r => by[r.c] = (by[r.c] || 0) + r.a);
-  const cats = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, a]) => ({ c, a, p: total ? a / total : 0 }));
+  const total = sum(spend), incTotal = sum(income);
+  const prev = sum(D.spend.filter(r => !isInc(r) && r.d.slice(0, LEN[unit]) === shift(key, unit, -1)));
+  const group = rows => { const by = {}, t = sum(rows); rows.forEach(r => by[r.c] = (by[r.c] || 0) + r.a);
+    return Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, a]) => ({ c, a, p: t ? a / t : 0 })); };
+  const cats = group(spend), incCats = group(income);
   let trend = null;
   if (unit !== 'd') {
     const n = unit === 'm' ? new Date(+key.slice(0, 4), +key.slice(5), 0).getDate() : 12;
@@ -208,14 +228,20 @@ function agg(D, unit, key, today) {
   }
   return {
     total, prev, change: prev ? (total - prev) / prev : null, avg: total / periodDays(unit, key, today),
-    cats, trend, spend, stock,
+    cats, trend, spend, stock, all, income, incTotal, incCats,
     buy: stock.filter(r => r.a < 0).reduce((s, r) => s - r.a, 0),
     sell: stock.filter(r => r.a > 0).reduce((s, r) => s + r.a, 0),
   };
 }
+// 某年 12 個月的收入、支出
+function yearly(D, year) {
+  const m = Array.from({ length: 12 }, () => ({ inc: 0, exp: 0 }));
+  D.spend.forEach(r => { if (r.d.slice(0, 4) === year) m[+r.d.slice(5, 7) - 1][isInc(r) ? 'inc' : 'exp'] += r.a; });
+  return m;
+}
 function byDay(rows) {
   const g = {}; rows.forEach(r => (g[r.d] = g[r.d] || []).push(r));
-  return Object.keys(g).sort().reverse().map(d => ({ d, rows: g[d].sort((a, b) => (b.t || '').localeCompare(a.t || '')), total: g[d].reduce((s, r) => s + r.a, 0) }));
+  return Object.keys(g).sort().reverse().map(d => ({ d, rows: g[d].sort((a, b) => (b.t || '').localeCompare(a.t || '')), total: g[d].reduce((s, r) => s + (isInc(r) ? r.a : -r.a), 0) }));
 }
 </script>
 
@@ -239,14 +265,14 @@ function periodLabel() {
   return dayLabel(key);
 }
 const icon = c => `<span class="ico" style="background:${CAT[c].c}1A">${CAT[c].e}</span>`;
-const emptyBlock = (e, t, s, cta) => `<div class="empty"><div class="e">${e}</div><b>${t}</b>${s}${cta ? '<br><button class="cta" data-add>記一筆</button>' : ''}</div>`;
+const emptyBlock = (e, t, s) => `<div class="empty"><div class="e">${e}</div><b>${t}</b>${s}</div>`;
 
 function donut(cats, total) {
   const R = 54, C = 2 * Math.PI * R; let off = 0;
   const segs = cats.map(x => { const len = x.p * C, gap = cats.length > 1 ? 1.5 : 0;
     const s = `<circle r="${R}" cx="66" cy="66" fill="none" stroke="${CAT[x.c].c}" stroke-width="18" stroke-dasharray="${Math.max(len - gap, .01)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 66 66)"/>`;
     off += len; return s; }).join('');
-  return `<div class="donut"><svg width="132" height="132" role="img" aria-label="支出類別占比">${segs}</svg><div class="mid"><span>${cats.length} 類</span><b class="num">$${fmt(total)}</b></div></div>`;
+  return `<div class="donut"><svg width="132" height="132" role="img" aria-label="支出類別占比">${segs}</svg><div class="mid"><span>${cats.length} 類</span><b class="num" style="font-size:${fmt(total).length > 6 ? 17 : 22}px">$${fmt(total)}</b></div></div>`;
 }
 
 function renderHero(a) {
@@ -255,7 +281,7 @@ function renderHero(a) {
   $('heroLabel').textContent = (unit === 'd' ? (cur ? '今天' : dayLabel(key)) : unit === 'm' ? (cur ? '這個月' : +key.slice(5) + ' 月') : (cur ? '今年' : key + ' 年')) + '支出';
   $('total').textContent = D ? fmt(a.total) : '—';
   const cmp = a.change === null ? '' : `<span>比上個${unitWord[unit]} <b class="${a.change > 0 ? 'up' : 'down'}">${a.change > 0 ? '▲' : '▼'} ${Math.abs(a.change * 100).toFixed(0)}%</b></span>`;
-  $('facts').innerHTML = `<span><b class="num">${a.spend.length}</b> 筆</span>` + (unit === 'd' ? '' : `<span>日均 <b class="num">$${fmt(a.avg)}</b></span>`) + cmp;
+  $('facts').innerHTML = `<span><b class="num">${a.spend.length}</b> 筆</span>` + (unit === 'd' ? '' : `<span>日均 <b class="num">$${fmt(a.avg)}</b></span>`) + (a.incTotal ? `<span>收入 <b class="num">$${fmt(a.incTotal)}</b></span>` : cmp);
   const b = $('budget'); b.hidden = unit !== 'm' || !D;
   if (!b.hidden) {
     if (!D.budget) b.innerHTML = `<div class="row"><span>設定每月預算，快超支時這條會變紅</span><b>設定</b></div>`;
@@ -266,7 +292,7 @@ function renderHero(a) {
 
 function renderHome(a) {
   if (!a.cats.length) {
-    $('catCard').innerHTML = emptyBlock('🧾', '這段期間還沒有支出', 'Apple Pay 付款會自動記錄', true);
+    $('catCard').innerHTML = emptyBlock('🧾', '這段期間還沒有支出', 'Apple Pay 付款會自動記錄，現金按右下角 ＋');
     $('trendCard').hidden = true; return;
   }
   $('catCard').innerHTML = `<h2>支出類別</h2><div class="split">${donut(a.cats, a.total)}<ul class="legend">` +
@@ -283,12 +309,34 @@ function renderHome(a) {
 }
 
 function renderList(a) {
-  const rows = catFilter ? a.spend.filter(r => r.c === catFilter) : a.spend;
+  const rows = catFilter ? a.all.filter(r => r.c === catFilter) : a.all;
   $('filter').innerHTML = catFilter ? `<button class="chip" id="clearFilter">${CAT[catFilter].e} 只看${catFilter}　✕</button>` : '';
   const days = byDay(rows);
-  $('days').innerHTML = days.length ? days.map(g => `<section class="day"><header><span>${dayLabel(g.d)}</span><span class="num">-$${fmt(g.total)}</span></header><ul>` +
-    g.rows.map(r => `<li><button class="tx" data-row="${r.row}">${icon(r.c)}<div style="min-width:0"><div class="m">${esc(r.m || r.c)}</div><div class="s">${r.c}　${r.t || '手動記錄'}</div></div><span class="amt num">-$${fmt(r.a)}</span></button></li>`).join('') +
-    '</ul></section>').join('') : `<div class="card">${emptyBlock('🔍', catFilter ? '這段期間沒有' + catFilter : '這段期間沒有紀錄', '換個期間看看，或手動記一筆', true)}</div>`;
+  $('days').innerHTML = days.length ? days.map(g => `<section class="day"><header><span>${dayLabel(g.d)}</span><span class="num">${g.total < 0 ? '-' : '+'}$${fmt(Math.abs(g.total))}</span></header><ul>` +
+    g.rows.map(r => `<li><button class="tx" data-row="${r.row}">${icon(r.c)}<div style="min-width:0"><div class="m">${esc(r.m || r.c)}</div><div class="s">${r.c}　${r.t || '手動記錄'}</div></div><span class="amt num ${isInc(r) ? 'in' : ''}">${isInc(r) ? '+' : '-'}$${fmt(r.a)}</span></button></li>`).join('') +
+    '</ul></section>').join('') : `<div class="card">${emptyBlock('🔍', catFilter ? '這段期間沒有' + catFilter : '這段期間沒有紀錄', '換個期間看看')}</div>`;
+}
+
+function structure(title, cats, total, emptyText) {
+  if (!cats.length) return `<div class="card"><h2>${title}</h2>${emptyBlock('📊', '還沒有資料', emptyText)}</div>`;
+  return `<div class="card"><h2>${title}<span>$${fmt(total)}</span></h2><div class="split">${donut(cats, total)}<ul class="legend">` +
+    cats.map(x => `<li><i style="background:${CAT[x.c].c}"></i><span>${x.c}</span><span>${(x.p * 100).toFixed(0)}%　$${fmt(x.a)}</span></li>`).join('') + '</ul></div></div>';
+}
+function renderAnalysis(a) {
+  const net = a.incTotal - a.total, rate = a.incTotal ? net / a.incTotal : null, year = key.slice(0, 4);
+  const per = unit === 'd' ? '這天' : unit === 'm' ? '這個月' : '今年';
+  let html = `<div class="card"><h2>${per}收支</h2><div class="trio">
+    <div><span>收入</span><b class="num in">$${fmt(a.incTotal)}</b></div><div><span>支出</span><b class="num">$${fmt(a.total)}</b></div>
+    <div><span>結餘</span><b class="num" style="color:${net < 0 ? 'var(--red)' : 'var(--teal)'}">${net < 0 ? '-' : ''}$${fmt(Math.abs(net))}</b></div></div>` +
+    (rate === null ? '<p class="hint">還沒有收入紀錄。按右下角 ＋，切到「收入」就能記薪水，算出儲蓄率。</p>'
+      : `<div class="rate"><span>儲蓄率</span><b class="num">${(rate * 100).toFixed(0)}%</b></div><div class="track2"><i style="width:${Math.max(0, Math.min(rate, 1)) * 100}%"></i></div>`) + '</div>';
+  const y = yearly(D, year), max = Math.max(1, ...y.map(m => Math.max(m.inc, m.exp))), cur = year === today.slice(0, 4) ? +today.slice(5, 7) - 1 : 11;
+  html += `<div class="card"><h2>${year} 每月收支<span><i class="dot" style="background:var(--teal)"></i>收入　<i class="dot" style="background:#E8833A"></i>支出</span></h2><div class="pairs">` +
+    y.map((m, i) => `<div class="${unit !== 'd' && i === +key.slice(5, 7) - 1 && unit === 'm' ? 'sel' : ''}"><i style="height:${m.inc / max * 100}%;background:var(--teal)"></i><i style="height:${m.exp / max * 100}%;background:#E8833A"></i></div>`).join('') +
+    '</div><div class="axis">' + y.map((_, i) => `<span>${i + 1}</span>`).join('') + '</div><ul class="months">' +
+    y.map((m, i) => i > cur || (!m.inc && !m.exp) ? '' : `<li><span>${i + 1} 月</span><span class="num in">+$${fmt(m.inc)}</span><span class="num">-$${fmt(m.exp)}</span><b class="num" style="color:${m.inc - m.exp < 0 ? 'var(--red)' : 'var(--teal)'}">${m.inc - m.exp < 0 ? '-' : '+'}$${fmt(Math.abs(m.inc - m.exp))}</b></li>`).reverse().join('') + '</ul></div>';
+  html += structure('支出結構', a.cats, a.total, 'Apple Pay 付款會自動記錄') + structure('收入來源', a.incCats, a.incTotal, '按右下角 ＋，切到「收入」記錄');
+  $('analysis').innerHTML = html;
 }
 
 function renderStock(a) {
@@ -297,15 +345,15 @@ function renderStock(a) {
   const days = byDay(a.stock);
   $('trades').innerHTML = days.length ? days.map(g => `<section class="day"><header><span>${dayLabel(g.d)}</span></header><ul>` +
     g.rows.map(r => `<li><div class="tx"><span class="tag ${r.a < 0 ? 'buy' : 'sell'}">${r.a < 0 ? '買' : '賣'}</span><div style="min-width:0"><div class="m">${esc(r.name)} <span class="s">${esc(r.code)}</span></div><div class="s">${r.sh} 股　@ ${r.p}</div></div><span class="amt num ${r.a > 0 ? 'in' : ''}">${r.a < 0 ? '-' : '+'}$${fmt(Math.abs(r.a))}</span></div></li>`).join('') +
-    '</ul></section>').join('') : `<div class="card">${emptyBlock('📈', '這段期間沒有成交', '國泰證券的成交回報信會自動匯入', false)}</div>`;
+    '</ul></section>').join('') : `<div class="card">${emptyBlock('📈', '這段期間沒有成交', '國泰證券的成交回報信會自動匯入')}</div>`;
 }
 
 function render() {
   const a = agg(D || { spend: [], stock: [] }, unit, key, today);
   renderHero(a);
-  ['home', 'list', 'stock'].forEach(v => $('v-' + v).hidden = v !== view);
+  ['home', 'list', 'analysis', 'stock'].forEach(v => $('v-' + v).hidden = v !== view);
   document.querySelectorAll('.tabs [data-v]').forEach(b => b.dataset.v === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  if (D) ({ home: renderHome, list: renderList, stock: renderStock })[view](a);
+  if (D) ({ home: renderHome, list: renderList, analysis: renderAnalysis, stock: renderStock })[view](a);
 }
 
 // ── 資料：先顯示上次快取，再向 Google 抓最新 ──
@@ -327,7 +375,7 @@ async function post(body) {
 function openSheet(html, bind) { $('sheetBody').innerHTML = html; $('sheet').classList.add('open'); $('scrim').classList.add('open'); bind(); }
 function closeSheet() { $('sheet').classList.remove('open'); $('scrim').classList.remove('open'); }
 let tt; function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2000); }
-const catGrid = sel => '<div class="cats">' + Object.keys(CAT).map(c => `<button data-c="${c}" aria-pressed="${c === sel}"><span>${CAT[c].e}</span>${c}</button>`).join('') + '</div>';
+const catGrid = (sel, list = EXPENSE) => '<div class="cats">' + list.map(c => `<button data-c="${c}" aria-pressed="${c === sel}"><span>${CAT[c].e}</span>${c}</button>`).join('') + '</div>';
 function pickCats(onPick) { $('sheetBody').querySelectorAll('.cats button').forEach(b => b.onclick = () => {
   $('sheetBody').querySelectorAll('.cats button').forEach(x => x.setAttribute('aria-pressed', x === b)); onPick(b.dataset.c); }); }
 function saving(btn, job, done) {
@@ -338,10 +386,17 @@ function saving(btn, job, done) {
 function openAdd() {
   if (!D) return toast('資料還在載入');
   let cat = '餐飲';
-  openSheet(`<h3>記一筆</h3><input class="amount-in num" id="amt" inputmode="decimal" placeholder="0" aria-label="金額">${catGrid(cat)}
+  openSheet(`<h3>記一筆</h3><div class="kind" role="group" aria-label="類型"><button data-k="exp" aria-pressed="true">支出</button><button data-k="inc" aria-pressed="false">收入</button></div>
+    <input class="amount-in num" id="amt" inputmode="decimal" placeholder="0" aria-label="金額"><div id="catWrap">${catGrid(cat)}</div>
     <div class="field"><input id="note" placeholder="備註，例如：午餐" maxlength="50"><input id="date" type="date" value="${today}" aria-label="日期" style="flex:0 0 140px"></div>
     <button class="primary" id="save">儲存</button>`, () => {
     pickCats(c => cat = c); setTimeout(() => $('amt').focus(), 300);
+    $('sheetBody').querySelectorAll('.kind button').forEach(b => b.onclick = () => {
+      $('sheetBody').querySelectorAll('.kind button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      const list = b.dataset.k === 'inc' ? INCOME : EXPENSE; cat = list[0];
+      $('catWrap').innerHTML = catGrid(cat, list); pickCats(c => cat = c);
+      $('note').placeholder = b.dataset.k === 'inc' ? '備註，例如：12 月薪水' : '備註，例如：午餐';
+    });
     $('save').onclick = () => {
       const amt = Number($('amt').value), note = $('note').value.trim(), date = $('date').value;
       if (!(amt > 0)) return toast('請輸入金額');
@@ -355,7 +410,7 @@ function openAdd() {
 function openRecat(row) {
   const r = D.spend.find(x => x.row === row); if (!r) return;
   let cat = r.c;
-  openSheet(`<h3>${esc(r.m || r.c)}　<span class="num">$${fmt(r.a)}</span></h3>${catGrid(cat)}
+  openSheet(`<h3>${esc(r.m || r.c)}　<span class="num">$${fmt(r.a)}</span></h3>${catGrid(cat, isInc(r) ? INCOME : EXPENSE)}
     ${r.src === '手動' ? '' : `<label class="check"><input type="checkbox" id="remember" checked> 以後「${esc(r.m)}」都歸到這一類</label>`}
     <button class="primary" id="save">更改類別</button>`, () => {
     pickCats(c => cat = c);
@@ -398,7 +453,6 @@ $('scrim').onclick = closeSheet;
 document.addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'); if (c) { catFilter = c.dataset.cat; view = 'list'; render(); scrollTo(0, 0); }
   const t = e.target.closest('[data-row]'); if (t) openRecat(+t.dataset.row);
-  if (e.target.closest('[data-add]')) openAdd();
   if (e.target.closest('#clearFilter')) { catFilter = null; render(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
