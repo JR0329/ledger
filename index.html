@@ -19,7 +19,9 @@
   --num:'Barlow Condensed',-apple-system,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;overscroll-behavior-y:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .num{font-family:var(--num);font-variant-numeric:tabular-nums}
@@ -49,7 +51,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .track.over i{background:#FF8A7E}
 
 /* 內容 */
-.page{max-width:480px;margin:0 auto;padding:18px 16px calc(110px + env(safe-area-inset-bottom))}
+.page{max-width:480px;margin:0 auto;padding:18px 16px 96px}
 .card{background:var(--paper);border-radius:18px;padding:16px;margin-bottom:14px}
 .card h2{font-size:15px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline}
 .card h2 span{font-size:12px;color:var(--mute);font-weight:400}
@@ -103,13 +105,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .tag.buy{background:#FCE7E5;color:var(--red)}.tag.sell{background:#DFF1EC;color:var(--teal)}
 
 /* 底部：三個分頁 + 右側浮動新增鈕 */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#FFFFFFEE;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+.tabs{flex:none;z-index:6;background:#fff;
   border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
 .tabs nav{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 .tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);padding:4px 0}
 .tabs svg{width:24px;height:24px}
 .tabs button[aria-current=page]{color:var(--hero);font-weight:700}
-.fab{position:fixed;z-index:7;right:max(18px,calc(50% - 222px));bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;
+.fab{position:absolute;z-index:7;right:max(18px,calc(50% - 222px));bottom:calc(78px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;
   background:var(--gold);color:var(--ink);display:grid;place-items:center;box-shadow:0 8px 20px #0E5E5440}
 .fab svg{width:28px;height:28px}
 
@@ -148,6 +150,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 </div>
 
 <div id="app" hidden>
+<div class="scroll" id="scroller">
 <header class="hero"><div class="hero-in">
   <div class="bar">
     <div class="period"><button id="prev" aria-label="上一期">‹</button><b id="label"></b><button id="next" aria-label="下一期">›</button></div>
@@ -170,6 +173,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   <section id="v-analysis" hidden><div id="analysis"></div></section>
   <section id="v-stock" hidden><div class="card trio" id="trio"></div><div id="trades"></div></section>
 </main>
+</div>
 
 <button class="fab" id="addBtn" aria-label="記一筆"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="tabs"><nav>
@@ -446,12 +450,12 @@ document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
 });
 $('prev').onclick = () => { key = shift(key, unit, -1); render(); };
 $('next').onclick = () => { key = shift(key, unit, 1); render(); };
-document.querySelectorAll('.tabs [data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; if (view !== 'list') catFilter = null; render(); scrollTo(0, 0); });
+document.querySelectorAll('.tabs [data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; if (view !== 'list') catFilter = null; render(); $('scroller').scrollTop = 0; });
 $('addBtn').onclick = openAdd;
 $('budget').onclick = openBudget;
 $('scrim').onclick = closeSheet;
 document.addEventListener('click', e => {
-  const c = e.target.closest('[data-cat]'); if (c) { catFilter = c.dataset.cat; view = 'list'; render(); scrollTo(0, 0); }
+  const c = e.target.closest('[data-cat]'); if (c) { catFilter = c.dataset.cat; view = 'list'; render(); $('scroller').scrollTop = 0; }
   const t = e.target.closest('[data-row]'); if (t) openRecat(+t.dataset.row);
   if (e.target.closest('#clearFilter')) { catFilter = null; render(); }
 });
