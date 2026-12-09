@@ -20,14 +20,14 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 /* touch-action:manipulation 關掉 iOS 雙擊縮放（縮放會讓點擊位置和畫面錯開） */
-html,body{margin:0;height:100%;overflow:hidden;touch-action:manipulation;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:manipulation;background:#fff;color:var(--ink);font:17px/1.45 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
 button,input{font:inherit;color:inherit;touch-action:manipulation}
 button{border:0;background:none;cursor:pointer;padding:0}
 button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .num{font-family:var(--num);font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
 #app{position:fixed;inset:0;display:flex;flex-direction:column}
-.scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+.scroll{flex:1;min-height:0;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 
 /* 頂部：深綠收據，下緣齒孔 */
 .hero{background:var(--hero);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 20px 36px;
@@ -119,7 +119,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .mlist li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* 底部：分頁 + 右側浮動新增鈕 */
-.tabs{flex:none;z-index:6;background:#fff;border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+.tabs{flex:none;z-index:6;background:#fff;border-top:1px solid var(--line);padding:6px 0 max(6px,calc(env(safe-area-inset-bottom) - 12px))}
 .tabs nav{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 .tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;color:var(--mute);padding:5px 0}
 .tabs svg{width:27px;height:27px}
@@ -527,6 +527,10 @@ $('gateGo').onclick = () => { const v = $('gateKey').value.trim(); if (!v) retur
 
 // iOS：鍵盤收起後頁面可能停在被推上去的位置，導致點擊位置和畫面錯開 → 拉回原位
 function fixScroll() { setTimeout(() => { if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); document.body.scrollTop = 0; } }, 60); }
+// iOS 主畫面模式（狀態列透明）時，fixed 外框常比螢幕矮一截，底部露出空白 → 直接撐到整個螢幕高
+function fitApp() { if (navigator.standalone && matchMedia('(orientation: portrait)').matches) $('app').style.height = Math.max(innerHeight, screen.height) + 'px'; }
+fitApp(); addEventListener('orientationchange', () => setTimeout(fitApp, 300));
+document.addEventListener('focusout', fitApp);
 document.addEventListener('focusout', fixScroll);
 window.addEventListener('scroll', fixScroll);
 if (window.visualViewport) visualViewport.addEventListener('resize', fixScroll);
