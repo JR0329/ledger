@@ -153,6 +153,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .stk{margin-top:12px;padding:7px 12px;border-radius:16px;background:#FFFFFF1F;color:var(--hero-mute);font-size:14px}
 .stk[aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:600}
 .pl{font-size:14px;font-weight:600}.pl.up{color:var(--red)}.pl.dn{color:#1F9D57}
+.ptr{position:absolute;z-index:8;left:50%;top:calc(env(safe-area-inset-top) + 4px);margin-left:-110px;width:220px;text-align:center;padding:8px 0;border-radius:18px;background:#fff;color:var(--hero);font-size:14px;font-weight:600;box-shadow:0 4px 14px #0003;transform:translateY(-60px);transition:transform .2s;pointer-events:none}
 .today{flex:none;padding:12px 16px;border-radius:12px;background:#EEF5F3;color:var(--hero);font-weight:700;font-size:16px}
 .sw{position:relative;overflow:hidden}
 .sw .tx{position:relative;background:var(--paper);transition:transform .2s}
@@ -183,6 +184,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 </div>
 
 <div id="app" hidden>
+<div class="ptr" id="ptr">下拉更新</div>
 <div class="scroll" id="scroller">
 <header class="hero"><div class="hero-in">
   <div class="bar">
@@ -438,7 +440,7 @@ function renderStock(a) {
   $('trio').innerHTML = `<div><span>買進</span><b class="num">$${fmt(a.buy)}</b></div><div><span>賣出</span><b class="num">$${fmt(a.sell)}</b></div><div><span>已實現損益</span><b class="num pl ${real >= 0 ? 'up' : 'dn'}" style="font-size:24px">${done.length ? (real >= 0 ? '+' : '-') + '$' + fmt(Math.abs(real)) : '—'}</b></div>`;
   const days = byDay(a.stock.map(r => ({ ...r, c: '其他', a: -r.a })));
   $('trades').innerHTML = days.length ? days.map(g => `<section class="day"><header><span>${dayLabel(g.d)}</span></header><ul>` +
-    g.rows.map(r => { const v = -r.a; return `<li><div class="tx"><span class="tag ${v < 0 ? 'buy' : 'sell'}">${v < 0 ? '買' : '賣'}</span><div style="min-width:0"><div class="m">${esc(r.name)} <span class="s">${esc(r.code)}</span></div><div class="s">${r.sh} 股　@ ${r.p}${v > 0 ? (r.pnl == null ? '　<span class="pl">無買進紀錄</span>' : `　<span class="pl ${r.pnl >= 0 ? 'up' : 'dn'}">${plText(r.pnl)}（${(r.pnl / r.cost * 100).toFixed(1)}%）</span>`) : ''}</div></div><span class="amt num ${v > 0 ? 'in' : ''}">${v < 0 ? '-' : '+'}$${fmt(Math.abs(v))}</span></div></li>`; }).join('') +
+    g.rows.map(r => { const v = -r.a; return `<li><div class="tx"><span class="tag ${v < 0 ? 'buy' : 'sell'}">${v < 0 ? '買' : '賣'}</span><div style="min-width:0"><div class="m">${esc(r.name)} <span class="s">${esc(r.code)}</span></div><div class="s">${r.sh} 股　單價 ${r.p}${v > 0 ? (r.pnl == null ? '　<span class="pl">無買進紀錄</span>' : `　<span class="pl ${r.pnl >= 0 ? 'up' : 'dn'}">${plText(r.pnl)}（${(r.pnl / r.cost * 100).toFixed(1)}%）</span>`) : ''}</div></div><span class="amt num ${v > 0 ? 'in' : ''}">${v < 0 ? '-' : '+'}$${fmt(Math.abs(v))}</span></div></li>`; }).join('') +
     '</ul></section>').join('') : `<div class="card">${emptyBlock('📈', '這段期間沒有成交', '國泰證券的成交回報信會自動匯入')}</div>`;
 }
 
@@ -452,14 +454,30 @@ function render() {
 }
 
 // ── 資料：先顯示上次快取，再向 Google 抓最新 ──
-async function load() {
+async function load(sync) {
   const cached = store.get('ledgerData'); if (cached && !D) { D = JSON.parse(cached); render(); }
   try {
-    const r = await (await fetch(API + '?k=' + encodeURIComponent(K))).json();
+    const r = await (await fetch(API + '?k=' + encodeURIComponent(K) + (sync ? '&sync=1' : ''))).json();
     if (r.error) { if (r.error === 'forbidden') return showGate('金鑰不對，請重新輸入'); throw new Error(r.error); }
-    D = r; store.set('ledgerData', JSON.stringify(r)); render();
+    D = r; store.set('ledgerData', JSON.stringify(r)); render(); return true;
   } catch (e) { toast(D ? '離線中，顯示上次的資料' : '讀取失敗，請檢查網路'); }
 }
+// 下拉更新：在頁面最上方往下拉，放開後先叫後台抓新的信，再重新讀資料
+let pullY = null, pulling = false;
+$('scroller').addEventListener('touchstart', e => { pullY = $('scroller').scrollTop <= 0 && !pulling ? e.touches[0].clientY : null; }, { passive: true });
+$('scroller').addEventListener('touchmove', e => {
+  if (pullY === null) return;
+  const dy = Math.min(e.touches[0].clientY - pullY, 110);
+  $('ptr').style.transform = `translateY(${Math.max(0, dy) - 50}px)`; $('ptr').textContent = dy > 70 ? '放開更新全部' : '下拉更新';
+}, { passive: true });
+$('scroller').addEventListener('touchend', async e => {
+  if (pullY === null) return;
+  const dy = e.changedTouches[0].clientY - pullY; pullY = null;
+  if (dy <= 70) { $('ptr').style.transform = ''; return; }
+  pulling = true; $('ptr').style.transform = 'translateY(14px)'; $('ptr').textContent = '更新中…（抓取新信件）';
+  const ok = await load(true); pulling = false; $('ptr').style.transform = '';
+  if (ok) toast('已更新到最新');
+});
 async function post(body) {
   const r = await (await fetch(API, { method: 'POST', body: JSON.stringify({ token: K, ...body }) })).json();
   if (r.error) throw new Error(r.error);
