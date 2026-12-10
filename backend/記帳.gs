@@ -90,7 +90,7 @@ function selfTest() {
 }
 
 // ── 3. App：網址加 ?k=TOKEN 才看得到（不然任何拿到網址的人都看得到你的帳）──
-const CATS = ['餐飲', '交通', '購物', '日用', '娛樂', '醫療', '帳單', '其他', '薪資', '獎金', '投資收益', '其他收入'];
+const CATS = ['餐飲', '交通', '購物', '日用', '娛樂', '醫療', '帳單', '居住', '其他', '薪資', '獎金', '投資收益', '其他收入'];
 // 預設分類規則：商店名稱含關鍵字就歸類。可在「分類規則」分頁增刪，越下面的規則越優先
 const DEFAULT_RULES = {
   餐飲: '統一超商|7-ELEVEN|全家|萊爾富|OK超商|麥當勞|肯德基|摩斯|星巴克|路易莎|85度C|吉野家|MCD|ＭＯＳ|MOS|GONG CHA|壽司|Uber Eats|foodpanda|餐|飯|麵|食|咖啡|茶|飲',
@@ -236,7 +236,7 @@ function syncCard_(max, days = 60) {
 const isDup_ = (have, t, a) => have.some(h => h.a === a && Math.abs(h.t - t) <= 10 * 60e3);
 
 // 排程每 15 分鐘跑：股票成交 + 刷卡通知
-function syncAll() { syncTrades(); syncCard(); salary_(); }
+function syncAll() { syncTrades(); syncCard(); syncCube_(); salary_(); }
 
 function syncCardLatest() { return syncCard_(1); }   // 測試：只匯入最新一封
 function syncCard() { return syncCard_(50); }
@@ -287,3 +287,34 @@ function salary_() {
   const has = sh.getDataRange().getValues().slice(1).some(r => r[5] === '薪資' && Utilities.formatDate(new Date(r[0]), 'Asia/Taipei', 'yyyy-MM') === ym);
   if (!has) sh.appendRow([pay, SALARY, '每月薪資（自動，約略）', '', '固定入帳', '薪資']);  // 這個月已有任何薪資紀錄（含手動）就不加
 }
+
+// ── 6. 國泰 CUBE App 轉帳通知：房租等轉帳支出 ──
+function parseCube_(html) {
+  const c = html.split(/<\/t[dh]>/i).map(x => x.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim());
+  const g = k => { const i = c.indexOf(k); return i >= 0 ? c[i + 1] || '' : ''; };
+  const time = (html.replace(/<[^>]+>/g, ' ').match(/您於\s*(\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2})/) || [])[1];
+  const amount = +g('轉帳金額').replace(/[^\d]/g, '');
+  return time && amount ? { time, amount, fee: +g('手續費').replace(/[^\d]/g, '') || 0, bank: g('轉入銀行'), acct: g('轉入帳號'), note: g('備註'), ok: g('轉帳結果') } : null;
+}
+// 自己的帳戶（交割戶、數位帳戶、LINE Bank）之間互轉不算支出；認得的收款帳號直接歸類
+const OWN_ACCTS = ['39808', '93967', '72378'];
+const PAYEES = [['21395', '居住', '房租＋電費']];
+function syncCube_(max = 50, days = 60) {
+  const label = GmailApp.getUserLabelByName(DONE_LABEL) || GmailApp.createLabel(DONE_LABEL);
+  const sh = sheet_('消費', SPEND_HEAD), out = [];
+  GmailApp.search(`from:cathaybk.com.tw subject:CUBE App轉帳通知 newer_than:${days}d -label:${DONE_LABEL}`, 0, max).forEach(t => {
+    t.getMessages().forEach(msg => {
+      const r = parseCube_(msg.getBody());
+      if (!r || !/成功/.test(r.ok)) return;
+      const tail = r.acct.slice(-5); if (OWN_ACCTS.includes(tail)) return;
+      const p = PAYEES.find(([a]) => a === tail);
+      const row = [new Date(r.time.replace(/\//g, '-').replace(' ', 'T') + '+08:00'), r.amount + r.fee,  // 手續費一起算
+        p ? p[2] : '轉帳 ' + r.bank + ' *' + tail, '國泰帳戶', '轉帳', p ? p[1] : '其他'];
+      sh.appendRow(row); out.push(row);
+    });
+    t.addLabel(label);
+  });
+  Logger.log('CUBEIMP ' + out.length);
+  return out;
+}
+function backfillCube() { return syncCube_(100, 200); }
