@@ -215,7 +215,7 @@ function syncCard_(max, days = 60) {
 const isDup_ = (have, t, a) => have.some(h => h.a === a && Math.abs(h.t - t) <= 10 * 60e3);
 
 // 排程每 15 分鐘跑：股票成交 + 刷卡通知
-function syncAll() { syncTrades(); syncCard(); }
+function syncAll() { syncTrades(); syncCard(); salary_(); }
 
 function syncCardLatest() { return syncCard_(1); }   // 測試：只匯入最新一封
 function syncCard() { return syncCard_(50); }
@@ -253,3 +253,16 @@ function fillPnl_() {
   sh.getRange(2, 12, n - 1, 2).setValues(out);
 }
 function fillPnl() { fillPnl_(); }
+
+// ── 5. 每月固定薪資：富邦沒有入帳 Email，發薪日自動記一筆（約略金額，有出入在 App 改）──
+const SALARY = 48800, PAYDAY = 5;
+function salary_() {
+  const now = new Date(), ym = Utilities.formatDate(now, 'Asia/Taipei', 'yyyy-MM');
+  const pay = new Date(ym + '-' + String(PAYDAY).padStart(2, '0') + 'T09:00:00+08:00');
+  const wd = Utilities.formatDate(pay, 'Asia/Taipei', 'u');  // 6=六、7=日 → 提前到週五
+  if (wd === '6') pay.setDate(pay.getDate() - 1); else if (wd === '7') pay.setDate(pay.getDate() - 2);
+  if (now < pay) return;
+  const sh = sheet_('消費', SPEND_HEAD);
+  const has = sh.getDataRange().getValues().slice(1).some(r => r[5] === '薪資' && Utilities.formatDate(new Date(r[0]), 'Asia/Taipei', 'yyyy-MM') === ym);
+  if (!has) sh.appendRow([pay, SALARY, '每月薪資（自動，約略）', '', '固定入帳', '薪資']);  // 這個月已有任何薪資紀錄（含手動）就不加
+}
