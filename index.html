@@ -150,6 +150,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .check{display:flex;gap:8px;align-items:center;font-size:16px;margin-bottom:14px}
 .primary{width:100%;background:var(--hero);color:#fff;border-radius:14px;padding:16px;font-weight:700;font-size:17px}
 .primary:disabled{opacity:.4}
+.today{flex:none;padding:12px 16px;border-radius:12px;background:#EEF5F3;color:var(--hero);font-weight:700;font-size:16px}
 .sw{position:relative;overflow:hidden}
 .sw .tx{position:relative;background:var(--paper);transition:transform .2s}
 .swdel{position:absolute;right:0;top:0;bottom:0;width:92px;background:var(--red);color:#fff;font-weight:700;font-size:16px}
@@ -477,16 +478,22 @@ function goPeriod(n) {
   else if ($('scroller').scrollTop > 160) toast(periodLabel());
 }
 
+// 新增時預設日期 = 目前畫面的期間：今天在期間內就用今天，否則用期間第一天
+function addDate() {
+  if (inPeriod(today, unit, key)) return today;
+  return unit === 'c' ? key.split('~')[0] : unit === 'd' ? key : unit === 'm' ? key + '-01' : key + '-01-01';
+}
 function openAdd() {
   if (!D) return toast('資料還在載入');
   let cat = '餐飲';
-  const t = now();
+  const t = now(), dflt = addDate();
   openSheet(head('記一筆') + `<div class="kind" role="group" aria-label="類型"><button data-k="exp" aria-pressed="true">支出</button><button data-k="inc" aria-pressed="false">收入</button></div>
     <input class="amount-in num" id="amt" inputmode="decimal" placeholder="0" aria-label="金額"><div id="catWrap">${catGrid(cat)}</div>
     <div class="field"><input id="note" placeholder="備註，例如：午餐" maxlength="50" aria-label="備註"></div>
-    <div class="field"><label>日期<input id="date" type="date" value="${t.slice(0, 10)}"></label><label>時間<input id="time" type="time" value="${t.slice(11, 16)}"></label></div>
+    <div class="field" style="align-items:flex-end"><label>日期<input id="date" type="date" value="${dflt}"></label><label>時間<input id="time" type="time" value="${t.slice(11, 16)}"></label><button class="today" id="today">今天</button></div>
     <button class="primary" id="save">儲存</button>`, () => {
     pickCats(c => cat = c);
+    $('today').onclick = () => { const n = now(); $('date').value = n.slice(0, 10); $('time').value = n.slice(11, 16); };
     $('sheetBody').querySelectorAll('.kind button').forEach(b => b.onclick = () => {
       $('sheetBody').querySelectorAll('.kind button').forEach(x => x.setAttribute('aria-pressed', x === b));
       const list = b.dataset.k === 'inc' ? INCOME : EXPENSE; cat = list[0];
