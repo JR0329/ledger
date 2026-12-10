@@ -150,6 +150,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .check{display:flex;gap:8px;align-items:center;font-size:16px;margin-bottom:14px}
 .primary{width:100%;background:var(--hero);color:#fff;border-radius:14px;padding:16px;font-weight:700;font-size:17px}
 .primary:disabled{opacity:.4}
+.stk{margin-top:12px;padding:7px 12px;border-radius:16px;background:#FFFFFF1F;color:var(--hero-mute);font-size:14px}
+.stk[aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:600}
+.pl{font-size:14px;font-weight:600}.pl.up{color:var(--red)}.pl.dn{color:#1F9D57}
 .today{flex:none;padding:12px 16px;border-radius:12px;background:#EEF5F3;color:var(--hero);font-weight:700;font-size:16px}
 .sw{position:relative;overflow:hidden}
 .sw .tx{position:relative;background:var(--paper);transition:transform .2s}
@@ -191,6 +194,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   <div class="big" id="heroLabel"></div>
   <div class="total num"><small>$</small><span id="total">—</span></div>
   <div class="facts" id="facts"></div>
+  <button class="stk" id="stkToggle" aria-pressed="false"></button>
   <button class="budget" id="budget" hidden></button>
 </div></header>
 
@@ -223,10 +227,26 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 const CAT = {
   餐飲:{e:'🍜',c:'#E8833A'}, 交通:{e:'🚇',c:'#3D7DD8'}, 購物:{e:'🛍️',c:'#D9507E'}, 日用:{e:'🧺',c:'#2E9E6A'},
   娛樂:{e:'🎬',c:'#8A5CD6'}, 醫療:{e:'💊',c:'#1AA3B5'}, 帳單:{e:'🧾',c:'#C99A12'}, 其他:{e:'📦',c:'#93A09C'},
+  股票:{e:'📊',c:'#5B6BD6'}, 股票賣出:{e:'💹',c:'#C2410C'},
   薪資:{e:'💰',c:'#0E7A6B'}, 獎金:{e:'🎁',c:'#E0A21B'}, 投資收益:{e:'📈',c:'#3D7DD8'}, 其他收入:{e:'🪙',c:'#93A09C'},
 };
-const INCOME = ['薪資', '獎金', '投資收益', '其他收入'];
+const INCOME = ['薪資', '獎金', '投資收益', '其他收入', '股票賣出'];
 const EXPENSE = Object.keys(CAT).filter(c => !INCOME.includes(c));
+const PICK_EXP = EXPENSE.filter(c => c !== '股票'), PICK_INC = INCOME.filter(c => c !== '股票賣出');  // 手動記帳可選的類別
+// 股票交割轉成收支：買進=支出、賣出=收入（交割金額已含手續費、證交稅）
+const stockRows = stock => stock.map(r => ({ row: null, d: r.d, t: '', a: Math.abs(r.a), m: `${r.name} ${r.a < 0 ? '買進' : '賣出'} ${r.sh} 股`, src: '股票', c: r.a < 0 ? '股票' : '股票賣出' }));
+// 已實現損益：同一檔先進先出，賣出交割金額 − 對應買進成本；買進在記帳開始前的賣出算不出來（pnl = null）
+function pnl(stock) {
+  const lots = {};
+  stock.map((r, i) => [r, i]).sort((x, y) => x[0].d.localeCompare(y[0].d) || x[1] - y[1]).forEach(([r]) => {
+    const q = lots[r.code] = lots[r.code] || [];
+    if (r.a < 0) { q.push({ sh: r.sh, unit: -r.a / r.sh }); r.pnl = undefined; return; }
+    let left = r.sh, cost = 0;
+    while (left > 0 && q.length) { const l = q[0], n = Math.min(left, l.sh); cost += n * l.unit; l.sh -= n; left -= n; if (!l.sh) q.shift(); }
+    r.cost = left > 0 ? null : cost; r.pnl = left > 0 ? null : r.a - cost;
+  });
+  return stock;
+}
 const isInc = r => INCOME.includes(r.c);
 const LEN = { d: 10, m: 7, y: 4 };
 const pad = n => String(n).padStart(2, '0');
@@ -244,7 +264,7 @@ function shift(key, unit, n) {
   return addDays(key, n);
 }
 // 日均要除的天數：本期還沒過完就算到今天
-function periodDays(unit, key, today) {
+function periodDays(unit, key, today, withStock) {
   if (unit === 'd') return 1;
   if (unit === 'c') { const [f, t] = key.split('~'); return Math.max(1, dayDiff(f, t < today ? t : today) + 1); }
   const y = +key.slice(0, 4);
@@ -252,12 +272,13 @@ function periodDays(unit, key, today) {
   if (key === today.slice(0, 4)) return dayDiff(y + '-01-01', today) + 1;
   return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365;
 }
-function agg(D, unit, key, today) {
-  const all = D.spend.filter(r => inPeriod(r.d, unit, key)), stock = D.stock.filter(r => inPeriod(r.d, unit, key));
+function agg(D, unit, key, today, withStock) {
+  const base = withStock ? D.spend.concat(stockRows(D.stock)) : D.spend;
+  const all = base.filter(r => inPeriod(r.d, unit, key)), stock = D.stock.filter(r => inPeriod(r.d, unit, key));
   const spend = all.filter(r => !isInc(r)), income = all.filter(isInc);
   const sum = a => a.reduce((s, r) => s + r.a, 0);
   const total = sum(spend), incTotal = sum(income), pk = shift(key, unit, -1);
-  const prev = sum(D.spend.filter(r => !isInc(r) && inPeriod(r.d, unit, pk)));
+  const prev = sum(base.filter(r => !isInc(r) && inPeriod(r.d, unit, pk)));
   const group = rows => { const by = {}, t = sum(rows); rows.forEach(r => by[r.c] = (by[r.c] || 0) + r.a);
     return Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, a]) => ({ c, a, p: t ? a / t : 0 })); };
   // 趨勢：月 → 每日、年 → 每月、自訂（≤ 62 天）→ 每日
@@ -267,7 +288,7 @@ function agg(D, unit, key, today) {
   if (unit === 'c') { const [f, t] = key.split('~'), n = dayDiff(f, t) + 1; if (n <= 62) { trend = Array(n).fill(0); start = f; } }
   if (trend) spend.forEach(r => trend[unit === 'y' ? +r.d.slice(5, 7) - 1 : dayDiff(start, r.d)] += r.a);
   return {
-    total, prev, change: prev ? (total - prev) / prev : null, avg: total / periodDays(unit, key, today),
+    total, prev, change: prev ? (total - prev) / prev : null, avg: total / periodDays(unit, key, today, withStock),
     cats: group(spend), incCats: group(income), trend, start, spend, stock, all, income, incTotal,
     buy: stock.filter(r => r.a < 0).reduce((s, r) => s - r.a, 0),
     sell: stock.filter(r => r.a > 0).reduce((s, r) => s + r.a, 0),
@@ -304,6 +325,7 @@ const WK = '日一二三四五六', unitWord = { d: '天', m: '月', y: '年', c
 
 // 金鑰：網址 #k=… 或這支手機記住的那組（加入主畫面後網址可能不帶 #）
 let K = new URLSearchParams(location.hash.slice(1)).get('k') || store.get('ledgerKey');
+let withStock = store.get('withStock') === '1';
 let D = null, unit = 'm', key = today.slice(0, 7), view = 'home', catFilter = null, selBar = null;
 
 const md = d => +d.slice(5, 7) + '/' + +d.slice(8);
@@ -333,6 +355,8 @@ function setUnit(u, k) {
 
 function renderHero(a) {
   $('label').textContent = periodLabel();
+  $('stkToggle').setAttribute('aria-pressed', withStock);
+  $('stkToggle').textContent = withStock ? '✓ 股票交割已計入收支' : '股票交割未計入收支';
   const cur = unit === 'c' ? false : key === today.slice(0, LEN[unit]);
   $('heroLabel').textContent = (unit === 'c' ? periodLabel() + ' ' : unit === 'd' ? (cur ? '今天' : dayLabel(key)) : unit === 'm' ? (cur ? '這個月' : +key.slice(5) + ' 月') : (cur ? '今年' : key + ' 年')) + '支出';
   $('total').textContent = D ? fmt(a.total) : '—';
@@ -382,7 +406,7 @@ function renderList(a) {
   $('filter').innerHTML = catFilter ? `<button class="chip" id="clearFilter">${CAT[catFilter].e} 只看${catFilter}　✕</button>` : '';
   const days = byDay(rows);
   $('days').innerHTML = days.length ? days.map(g => `<section class="day"><header><span>${dayLabel(g.d)}</span><span class="num">${g.total < 0 ? '-' : '+'}$${fmt(Math.abs(g.total))}</span></header><ul>` +
-    g.rows.map(r => `<li class="sw"><button class="swdel" data-del="${r.row}" tabindex="-1">刪除</button><button class="tx" data-row="${r.row}">${icon(r.c)}<div style="min-width:0"><div class="m">${esc(r.m || r.c)}</div><div class="s">${r.c}　${r.t || ''}${r.src === '手動' ? '　手動' : ''}</div></div><span class="amt num ${isInc(r) ? 'in' : ''}">${isInc(r) ? '+' : '-'}$${fmt(r.a)}</span></button></li>`).join('') +
+    g.rows.map(r => `<li class="${r.row ? 'sw' : ''}">${r.row ? `<button class="swdel" data-del="${r.row}" tabindex="-1">刪除</button>` : ''}<button class="tx" ${r.row ? `data-row="${r.row}"` : 'disabled'}>${icon(r.c)}<div style="min-width:0"><div class="m">${esc(r.m || r.c)}</div><div class="s">${r.c}　${r.t || ''}${r.src === '手動' ? '　手動' : ''}</div></div><span class="amt num ${isInc(r) ? 'in' : ''}">${isInc(r) ? '+' : '-'}$${fmt(r.a)}</span></button></li>`).join('') +
     '</ul></section>').join('') : `<div class="card">${emptyBlock('🔍', catFilter ? '這段期間沒有' + catFilter : '這段期間沒有紀錄', '換個期間看看')}</div>`;
 }
 
@@ -407,17 +431,19 @@ function renderAnalysis(a) {
   $('analysis').innerHTML = html;
 }
 
+const plText = v => `${v >= 0 ? '賺' : '賠'} $${fmt(Math.abs(v))}`;  // 台股習慣：賺紅、賠綠
 function renderStock(a) {
-  const net = a.sell - a.buy;
-  $('trio').innerHTML = `<div><span>買進</span><b class="num">$${fmt(a.buy)}</b></div><div><span>賣出</span><b class="num">$${fmt(a.sell)}</b></div><div><span>淨交割</span><b class="num ${net >= 0 ? 'in' : ''}" style="${net < 0 ? 'color:var(--red)' : ''}">${net < 0 ? '-' : '+'}$${fmt(Math.abs(net))}</b></div>`;
+  pnl(D.stock);
+  const done = a.stock.filter(r => r.a > 0 && r.pnl != null), real = done.reduce((s, r) => s + r.pnl, 0);
+  $('trio').innerHTML = `<div><span>買進</span><b class="num">$${fmt(a.buy)}</b></div><div><span>賣出</span><b class="num">$${fmt(a.sell)}</b></div><div><span>已實現損益</span><b class="num pl ${real >= 0 ? 'up' : 'dn'}" style="font-size:24px">${done.length ? (real >= 0 ? '+' : '-') + '$' + fmt(Math.abs(real)) : '—'}</b></div>`;
   const days = byDay(a.stock.map(r => ({ ...r, c: '其他', a: -r.a })));
   $('trades').innerHTML = days.length ? days.map(g => `<section class="day"><header><span>${dayLabel(g.d)}</span></header><ul>` +
-    g.rows.map(r => { const v = -r.a; return `<li><div class="tx"><span class="tag ${v < 0 ? 'buy' : 'sell'}">${v < 0 ? '買' : '賣'}</span><div style="min-width:0"><div class="m">${esc(r.name)} <span class="s">${esc(r.code)}</span></div><div class="s">${r.sh} 股　@ ${r.p}</div></div><span class="amt num ${v > 0 ? 'in' : ''}">${v < 0 ? '-' : '+'}$${fmt(Math.abs(v))}</span></div></li>`; }).join('') +
+    g.rows.map(r => { const v = -r.a; return `<li><div class="tx"><span class="tag ${v < 0 ? 'buy' : 'sell'}">${v < 0 ? '買' : '賣'}</span><div style="min-width:0"><div class="m">${esc(r.name)} <span class="s">${esc(r.code)}</span></div><div class="s">${r.sh} 股　@ ${r.p}${v > 0 ? (r.pnl == null ? '　<span class="pl">無買進紀錄</span>' : `　<span class="pl ${r.pnl >= 0 ? 'up' : 'dn'}">${plText(r.pnl)}（${(r.pnl / r.cost * 100).toFixed(1)}%）</span>`) : ''}</div></div><span class="amt num ${v > 0 ? 'in' : ''}">${v < 0 ? '-' : '+'}$${fmt(Math.abs(v))}</span></div></li>`; }).join('') +
     '</ul></section>').join('') : `<div class="card">${emptyBlock('📈', '這段期間沒有成交', '國泰證券的成交回報信會自動匯入')}</div>`;
 }
 
 function render() {
-  const a = agg(D || { spend: [], stock: [] }, unit, key, today);
+  const a = agg(D || { spend: [], stock: [] }, unit, key, today, withStock);
   renderHero(a);
   ['home', 'list', 'analysis', 'stock'].forEach(v => $('v-' + v).hidden = v !== view);
   document.querySelectorAll('.tabs [data-v]').forEach(b => b.dataset.v === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -444,7 +470,7 @@ async function post(body) {
 function openSheet(html, bind) { $('sheetBody').innerHTML = html; $('sheet').scrollTop = 0; $('sheet').classList.add('open'); $('scrim').classList.add('open'); bind && bind(); }
 function closeSheet() { document.activeElement && document.activeElement.blur(); $('sheet').classList.remove('open'); $('scrim').classList.remove('open'); fixScroll(); }
 let tt; function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2000); }
-const catGrid = (sel, list = EXPENSE) => '<div class="cats">' + list.map(c => `<button data-c="${c}" aria-pressed="${c === sel}"><span>${CAT[c].e}</span>${c}</button>`).join('') + '</div>';
+const catGrid = (sel, list = PICK_EXP) => '<div class="cats">' + list.map(c => `<button data-c="${c}" aria-pressed="${c === sel}"><span>${CAT[c].e}</span>${c}</button>`).join('') + '</div>';
 function pickCats(onPick) { $('sheetBody').querySelectorAll('.cats button').forEach(b => b.onclick = () => {
   $('sheetBody').querySelectorAll('.cats button').forEach(x => x.setAttribute('aria-pressed', x === b)); onPick(b.dataset.c); }); }
 function saving(btn, job, done) {
@@ -457,7 +483,7 @@ const head = t => `<h3><span>${t}</span><button class="x" data-close aria-label=
 let curCat = null;
 function openCatDetail(c, keepScroll) {
   curCat = c; const top = $('sheet').scrollTop;
-  const a = agg(D, unit, key, today), inc = INCOME.includes(c), cats = inc ? a.incCats : a.cats, total = inc ? a.incTotal : a.total;
+  const a = agg(D, unit, key, today, withStock), inc = INCOME.includes(c), cats = inc ? a.incCats : a.cats, total = inc ? a.incTotal : a.total;
   const x = catDetail(a.all, c);
   openSheet(head(`${CAT[c].e} ${c}`) +
     `<div class="sp"><div><button class="arw" data-sp="-1" aria-label="上一期">‹</button><b class="num">${periodLabel()}</b><button class="arw" data-sp="1" aria-label="下一期">›</button></div>
@@ -496,7 +522,7 @@ function openAdd() {
     $('today').onclick = () => { const n = now(); $('date').value = n.slice(0, 10); $('time').value = n.slice(11, 16); };
     $('sheetBody').querySelectorAll('.kind button').forEach(b => b.onclick = () => {
       $('sheetBody').querySelectorAll('.kind button').forEach(x => x.setAttribute('aria-pressed', x === b));
-      const list = b.dataset.k === 'inc' ? INCOME : EXPENSE; cat = list[0];
+      const list = b.dataset.k === 'inc' ? PICK_INC : PICK_EXP; cat = list[0];
       $('catWrap').innerHTML = catGrid(cat, list); pickCats(c => cat = c);
       $('note').placeholder = b.dataset.k === 'inc' ? '備註，例如：12 月薪水' : '備註，例如：午餐';
     });
@@ -519,7 +545,7 @@ function delRow(r) {
 function openRecat(row) {
   const r = D.spend.find(x => x.row === row); if (!r) return;
   let cat = r.c;
-  openSheet(head(`${esc(r.m || r.c)}`) + `<p class="hint" style="margin:-8px 0 14px">${dayLabel(r.d)} ${r.t || ''}　<b class="num" style="font-size:20px;color:var(--ink)">$${fmt(r.a)}</b></p>${catGrid(cat, isInc(r) ? INCOME : EXPENSE)}
+  openSheet(head(`${esc(r.m || r.c)}`) + `<p class="hint" style="margin:-8px 0 14px">${dayLabel(r.d)} ${r.t || ''}　<b class="num" style="font-size:20px;color:var(--ink)">$${fmt(r.a)}</b></p>${catGrid(cat, isInc(r) ? PICK_INC : PICK_EXP)}
     ${r.src === '手動' ? '' : `<label class="check"><input type="checkbox" id="remember" checked> 以後「${esc(r.m)}」都歸到這一類</label>`}
     <button class="primary" id="save">更改類別</button><button class="danger" id="del">刪除這筆</button>`, () => {
     pickCats(c => cat = c);
@@ -592,12 +618,13 @@ document.addEventListener('click', e => {
   if ((el = q('[data-su]'))) { setUnit(el.dataset.su, today.slice(0, LEN[el.dataset.su])); render(); return openCatDetail(curCat, true); }
   if ((el = q('.tabs [data-v]'))) { view = el.dataset.v; if (view !== 'list') catFilter = null; selBar = null; render(); $('scroller').scrollTop = 0; return; }
   if (q('#addBtn')) return openAdd();
+  if (q('#stkToggle')) { withStock = !withStock; store.set('withStock', withStock ? '1' : '0'); toast(withStock ? '股票買進算支出、賣出算收入' : '收支不含股票'); return render(); }
   if (q('#budget')) return openBudget();
   if (q('#scrim') || q('[data-close]')) { curCat = null; return closeSheet(); }
   if ((el = q('[data-golist]'))) { curCat = null; catFilter = el.dataset.golist; view = 'list'; closeSheet(); render(); $('scroller').scrollTop = 0; return; }
   if ((el = q('[data-cat]'))) return openCatDetail(el.dataset.cat);
-  if ((el = q('[data-bar]'))) { const i = +el.dataset.bar; selBar = selBar === i ? null : i; return renderTrend(agg(D, unit, key, today)); }
-  if ((el = q('[data-drill]'))) { const a = agg(D, unit, key, today); barLabel(+el.dataset.drill, a).go(); render(); $('scroller').scrollTop = 0; return; }
+  if ((el = q('[data-bar]'))) { const i = +el.dataset.bar; selBar = selBar === i ? null : i; return renderTrend(agg(D, unit, key, today, withStock)); }
+  if ((el = q('[data-drill]'))) { const a = agg(D, unit, key, today, withStock); barLabel(+el.dataset.drill, a).go(); render(); $('scroller').scrollTop = 0; return; }
   if ((el = q('[data-month]'))) { setUnit('m', key.slice(0, 4) + '-' + pad(+el.dataset.month + 1)); return render(); }
   if ((el = q('[data-row]'))) return openRecat(+el.dataset.row);
   if (q('#clearFilter')) { catFilter = null; return render(); }
