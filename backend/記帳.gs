@@ -136,6 +136,8 @@ function data_() {
     stock: rows('股票').map(r => ({ d: fmt(r[0], 'yyyy-MM-dd'), code: String(r[2]), name: String(r[3]), side: String(r[4]),
       sh: +r[5], p: +r[6], a: +r[10] })),
     budget: +(PropertiesService.getScriptProperties().getProperty('budget') || 0),
+    catBudget: JSON.parse(PropertiesService.getScriptProperties().getProperty('catBudget') || '{}'),
+    rules: rules.map((r, i) => ({ row: i + 2, k: String(r[0]), c: String(r[1]) })).filter(r => r.k),
   };
 }
 
@@ -165,6 +167,25 @@ function doAction_(d) {
   if (d.action === 'del') {
     // 金額對得上才刪，避免 App 拿到舊列號（中間有人刪過列）刪錯筆
     if (!(d.row >= 2) || d.row > sh.getLastRow() || +sh.getRange(d.row, 2).getValue() !== Number(d.amount)) throw new Error('資料已變動，請重新整理');
+    sh.deleteRow(d.row);
+    return { ok: true };
+  }
+  if (d.action === 'catBudget') {
+    if (!CATS.includes(d.cat)) throw new Error('資料不完整');
+    const p = PropertiesService.getScriptProperties(), b = JSON.parse(p.getProperty('catBudget') || '{}'), n = Math.max(0, Math.round(Number(d.amount) || 0));
+    if (n) b[d.cat] = n; else delete b[d.cat];
+    p.setProperty('catBudget', JSON.stringify(b));
+    return { ok: true };
+  }
+  if (d.action === 'ruleAdd') {
+    const k = String(d.kw || '').trim().slice(0, 30);
+    if (!k || !CATS.includes(d.cat)) throw new Error('資料不完整');
+    rules_().appendRow(["'" + k, d.cat]);  // ' 避免 7-11 這類被試算表當成日期
+    return { ok: true };
+  }
+  if (d.action === 'ruleDel') {
+    const sh = rules_();  // 關鍵字對得上才刪，避免列號過期刪錯
+    if (!(d.row >= 2) || d.row > sh.getLastRow() || String(sh.getRange(d.row, 1).getValue()) !== String(d.kw)) throw new Error('資料已變動，請重新整理');
     sh.deleteRow(d.row);
     return { ok: true };
   }

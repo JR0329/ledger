@@ -154,6 +154,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .stk[aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:600}
 .pl{font-size:14px;font-weight:600}.pl.up{color:var(--red)}.pl.dn{color:#1F9D57}
 .ptr{position:absolute;z-index:8;left:50%;top:calc(env(safe-area-inset-top) + 4px);margin-left:-110px;width:220px;text-align:center;padding:8px 0;border-radius:18px;background:#fff;color:var(--hero);font-size:14px;font-weight:600;box-shadow:0 4px 14px #0003;transform:translateY(-60px);transition:transform .2s;pointer-events:none}
+.tagw{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;background:#FCEBC4;color:#8A5A00;font-size:12px}.tagw.over{background:#FCE7E5;color:var(--red)}
+.cbud{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:#F4F7F6;font-size:15px}
+.cbud b{font-size:20px;margin-left:8px}.cbud .over{color:var(--red);font-weight:700}
+.rowbtn{display:flex;justify-content:space-between;width:100%;font-size:17px;font-weight:600;padding:4px 0}.rowbtn .mute{color:var(--mute);font-weight:400}
+.rh{display:flex;justify-content:space-between;font-size:16px;margin:16px 0 8px}.rh span{color:var(--mute);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.rchip{padding:6px 11px;border-radius:14px;background:#EEF2F1;font-size:14px}.rchip[data-sure]{background:#FCE7E5;color:var(--red);font-weight:600}
 .today{flex:none;padding:12px 16px;border-radius:12px;background:#EEF5F3;color:var(--hero);font-weight:700;font-size:16px}
 .sw{position:relative;overflow:hidden}
 .sw .tx{position:relative;background:var(--paper);transition:transform .2s}
@@ -338,6 +344,7 @@ function periodLabel() {
   if (unit === 'm') return (key.slice(0, 4) === today.slice(0, 4) ? '' : key.slice(0, 4) + '/') + +key.slice(5) + ' 月';
   return dayLabel(key);
 }
+const cb = c => ((D && D.catBudget) || {})[c] || 0;  // 類別每月預算
 const icon = c => `<span class="ico" style="background:${CAT[c].c}1A">${CAT[c].e}</span>`;
 const emptyBlock = (e, t, s) => `<div class="empty"><div class="e">${e}</div><b>${t}</b>${s}</div>`;
 
@@ -398,8 +405,9 @@ function renderHome(a) {
     $('trendCard').hidden = true; return;
   }
   $('catCard').innerHTML = `<h2>支出類別<span>點類別看細節</span></h2><div class="split">${donut(a.cats, a.total)}${legend(a.cats)}</div><ul class="rank">` +
-    a.cats.map(x => `<li><button data-cat="${x.c}">${icon(x.c)}<div><span class="nm">${x.c}</span><span class="pc">${a.spend.filter(r => r.c === x.c).length} 筆</span>
-      <div class="bar2"><i style="width:${x.p * 100}%;background:${CAT[x.c].c}"></i></div></div><span class="amt num">$${fmt(x.a)}<span class="chev">›</span></span></button></li>`).join('') + '</ul>';
+    a.cats.map(x => { const b = unit === 'm' ? cb(x.c) : 0, r = b ? x.a / b : 0;
+      return `<li><button data-cat="${x.c}">${icon(x.c)}<div><span class="nm">${x.c}</span><span class="pc">${a.spend.filter(r => r.c === x.c).length} 筆${b ? `　預算 $${fmt(b)}` : ''}</span>${b && r >= 1 ? '<b class="tagw over">超支</b>' : b && r >= .8 ? '<b class="tagw">快用完</b>' : ''}
+      <div class="bar2"><i style="width:${(b ? Math.min(r, 1) : x.p) * 100}%;background:${b && r >= 1 ? 'var(--red)' : b && r >= .8 ? '#E0A21B' : CAT[x.c].c}"></i></div></div><span class="amt num">$${fmt(x.a)}<span class="chev">›</span></span></button></li>`; }).join('') + '</ul>';
   renderTrend(a);
 }
 
@@ -430,6 +438,7 @@ function renderAnalysis(a) {
     '</div><div class="axis">' + y.map((_, i) => `<span>${i + 1}</span>`).join('') + '</div><ul class="months">' +
     y.map((m, i) => (!m.inc && !m.exp) ? '' : `<li><button data-month="${i}"><span>${i + 1} 月</span><span class="num in">+$${fmt(m.inc)}</span><span class="num">-$${fmt(m.exp)}</span><b class="num" style="color:${m.inc - m.exp < 0 ? 'var(--red)' : 'var(--teal)'}">${m.inc - m.exp < 0 ? '-' : '+'}$${fmt(Math.abs(m.inc - m.exp))}</b></button></li>`).reverse().join('') + '</ul></div>';
   html += structure('支出結構', a.cats, a.total, 'Apple Pay 和國泰刷卡會自動記錄') + structure('收入來源', a.incCats, a.incTotal, '按右下角 ＋，切到「收入」記錄');
+  html += `<div class="card"><button class="rowbtn" id="rulesBtn"><span>🏷️ 分類規則</span><span class="mute">${(D.rules || []).length} 條　›</span></button></div>`;
   $('analysis').innerHTML = html;
 }
 
@@ -512,6 +521,8 @@ function openCatDetail(c, keepScroll) {
     (x.max ? `<p class="hint" style="margin:0 0 12px">最大一筆：${esc(x.max.m)}　${md(x.max.d)}　<b class="num">$${fmt(x.max.a)}</b></p>` : '') +
     `<h3 style="font-size:17px;margin:4px 0 4px">${inc ? '來源' : '最常去的商店'}</h3><ul class="mlist">` +
     x.shops.map(([m, v]) => `<li><span>${esc(m)}</span><span class="num">${v.n} 筆　$${fmt(v.a)}</span></li>`).join('') + '</ul>' +
+    (inc || c === '股票' ? '' : (() => { const b = cb(c), used = unit === 'm' ? x.total : null;
+      return `<div class="cbud"><div><span>每月預算</span><b class="num">${b ? '$' + fmt(b) : '未設定'}</b>${b && used != null ? `<span class="${used > b ? 'over' : ''}">　已用 ${Math.round(used / b * 100)}%</span>` : ''}</div><button class="link" data-cbud="${c}">${b ? '修改' : '設定'}</button></div>`; })()) +
     `<button class="primary" data-golist="${c}">看全部 ${x.n} 筆明細</button>`);
   if (keepScroll) $('sheet').scrollTop = top;
 }
@@ -588,6 +599,29 @@ function openBudget() {
       saving($('save'), () => post({ action: 'budget', budget: n }), () => { D.budget = n; store.set('ledgerData', JSON.stringify(D)); closeSheet(); toast('已儲存預算'); render(); }); };
   });
 }
+function openCatBudget(c) {
+  openSheet(head(`${CAT[c].e} ${c} 每月預算`) + `<input class="amount-in num" id="bud" inputmode="numeric" placeholder="0" value="${cb(c) || ''}" aria-label="${c}每月預算">
+    <p class="hint" style="margin:-6px 0 14px">填 0 就是取消這一類的預算。用到 80% 會變黃色，超過會變紅色。</p><button class="primary" id="save">儲存</button>`, () => {
+    $('save').onclick = () => { const n = Math.round(Number($('bud').value) || 0);
+      saving($('save'), () => post({ action: 'catBudget', cat: c, amount: n }), () => {
+        D.catBudget = { ...(D.catBudget || {}) }; if (n) D.catBudget[c] = n; else delete D.catBudget[c];
+        store.set('ledgerData', JSON.stringify(D)); toast('已儲存'); render(); openCatDetail(c); }); };
+  });
+}
+// 分類規則：商店名稱含關鍵字就歸到該類；後加的優先
+function openRules() {
+  const rules = D.rules || [];
+  let cat = '餐飲';
+  const groups = [...PICK_EXP, ...PICK_INC].map(c => [c, rules.filter(r => r.c === c)]).filter(([, rs]) => rs.length);
+  openSheet(head('分類規則') + `<p class="hint" style="margin:-8px 0 12px">商店名稱含有關鍵字，就自動歸到那一類。新加的規則優先。點關鍵字兩次可刪除。</p>
+    <div class="field"><input id="kw" placeholder="關鍵字，例如：全聯" maxlength="30" aria-label="關鍵字"></div>${catGrid(cat, [...PICK_EXP, ...PICK_INC])}
+    <button class="primary" id="save">新增規則</button>` +
+    groups.map(([c, rs]) => `<h4 class="rh">${CAT[c].e} ${c}<span>${rs.length}</span></h4><div class="chips">${rs.map(r => `<button class="rchip" data-rdel="${r.row}" data-kw="${esc(r.k)}">${esc(r.k)}</button>`).join('')}</div>`).join(''), () => {
+    pickCats(c => cat = c);
+    $('save').onclick = () => { const k = $('kw').value.trim(); if (!k) return toast('請輸入關鍵字');
+      saving($('save'), () => post({ action: 'ruleAdd', kw: k, cat }), () => load().then(() => { toast(`已新增：${k} → ${cat}`); openRules(); })); };
+  });
+}
 function openRange() {
   const [f0, t0] = unit === 'c' ? key.split('~') : [today.slice(0, 8) + '01', today];
   openSheet(head('自訂期間') + `<div class="field"><label>開始<input id="rf" type="date" value="${f0}"></label><label>結束<input id="rt" type="date" value="${t0}"></label></div>
@@ -640,6 +674,13 @@ document.addEventListener('click', e => {
   if (q('#budget')) return openBudget();
   if (q('#scrim') || q('[data-close]')) { curCat = null; return closeSheet(); }
   if ((el = q('[data-golist]'))) { curCat = null; catFilter = el.dataset.golist; view = 'list'; closeSheet(); render(); $('scroller').scrollTop = 0; return; }
+  if ((el = q('[data-cbud]'))) return openCatBudget(el.dataset.cbud);
+  if (q('#rulesBtn')) return openRules();
+  if ((el = q('[data-rdel]'))) {
+    if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = '刪除 ' + el.dataset.kw + '？'; return; }
+    el.disabled = true; el.textContent = '刪除中…';
+    return post({ action: 'ruleDel', row: +el.dataset.rdel, kw: el.dataset.kw }).then(() => load()).then(() => { toast('已刪除規則'); openRules(); }).catch(e => { toast('沒有刪到：' + e.message); openRules(); });
+  }
   if ((el = q('[data-cat]'))) return openCatDetail(el.dataset.cat);
   if ((el = q('[data-bar]'))) { const i = +el.dataset.bar; selBar = selBar === i ? null : i; return renderTrend(agg(D, unit, key, today, withStock)); }
   if ((el = q('[data-drill]'))) { const a = agg(D, unit, key, today, withStock); barLabel(+el.dataset.drill, a).go(); render(); $('scroller').scrollTop = 0; return; }
