@@ -153,7 +153,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .stk{margin-top:12px;padding:7px 12px;border-radius:16px;background:#FFFFFF1F;color:var(--hero-mute);font-size:14px}
 .stk[aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:600}
 .pl{font-size:14px;font-weight:600}.pl.up{color:var(--red)}.pl.dn{color:#1F9D57}
-.ptr{position:absolute;z-index:8;left:50%;top:calc(env(safe-area-inset-top) + 4px);margin-left:-110px;width:220px;text-align:center;padding:8px 0;border-radius:18px;background:#fff;color:var(--hero);font-size:14px;font-weight:600;box-shadow:0 4px 14px #0003;transform:translateY(-60px);transition:transform .2s;pointer-events:none}
+.ptr{position:absolute;z-index:8;left:50%;top:calc(env(safe-area-inset-top) + 4px);margin-left:-110px;width:220px;text-align:center;padding:8px 0;border-radius:18px;background:#fff;color:var(--hero);font-size:14px;font-weight:600;box-shadow:0 4px 14px #0003;transform:translateY(-60px);transition:transform .2s,opacity .2s;pointer-events:none;opacity:0}
+.ptr.on{opacity:1}
 .tagw{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;background:#FCEBC4;color:#8A5A00;font-size:12px}.tagw.over{background:#FCE7E5;color:var(--red)}
 .cbud{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:#F4F7F6;font-size:15px}
 .cbud b{font-size:20px;margin-left:8px}.cbud .over{color:var(--red);font-weight:700}
@@ -473,21 +474,22 @@ async function load(sync) {
 }
 // 下拉更新：在頁面最上方往下拉，放開後先叫後台抓新的信，再重新讀資料
 let pullY = null, pulling = false;
+const ptrOff = () => { $('ptr').classList.remove('on'); $('ptr').style.transform = ''; };  // 完全藏起來（瀏海機型只往上移會露出一截）
 $('scroller').addEventListener('touchstart', e => { pullY = $('scroller').scrollTop <= 0 && !pulling ? e.touches[0].clientY : null; }, { passive: true });
 $('scroller').addEventListener('touchmove', e => {
   if (pullY === null) return;
   const dy = Math.min(e.touches[0].clientY - pullY, 110);
-  $('ptr').style.transform = `translateY(${Math.max(0, dy) - 50}px)`; $('ptr').textContent = dy > 70 ? '放開更新全部' : '下拉更新';
+  $('ptr').classList.add('on'); $('ptr').style.transform = `translateY(${Math.max(0, dy) - 50}px)`; $('ptr').textContent = dy > 70 ? '放開更新全部' : '下拉更新';
 }, { passive: true });
 $('scroller').addEventListener('touchend', async e => {
   if (pullY === null) return;
   const dy = e.changedTouches[0].clientY - pullY; pullY = null;
-  if (dy <= 70) { $('ptr').style.transform = ''; return; }
-  pulling = true; $('ptr').style.transform = 'translateY(14px)'; $('ptr').textContent = '更新中…（抓取新信件）';
-  const ok = await load(true); pulling = false; $('ptr').style.transform = '';
+  if (dy <= 70) { ptrOff(); return; }
+  pulling = true; $('ptr').classList.add('on'); $('ptr').style.transform = 'translateY(14px)'; $('ptr').textContent = '更新中…（抓取新信件）';
+  const ok = await load(true); pulling = false; ptrOff();
   if (ok) toast('已更新到最新');
 });
-$('scroller').addEventListener('touchcancel', () => { if (!pulling) { pullY = null; $('ptr').style.transform = ''; } });  // iOS 被系統接手捲動時不會送 touchend
+$('scroller').addEventListener('touchcancel', () => { if (!pulling) { pullY = null; ptrOff(); } });  // iOS 被系統接手捲動時不會送 touchend
 async function post(body) {
   const r = await (await fetch(API, { method: 'POST', body: JSON.stringify({ token: K, ...body }) })).json();
   if (r.error) throw new Error(r.error);
@@ -709,7 +711,7 @@ document.addEventListener('touchend', e => {
   if (li) return li.classList.toggle('open', dx < 0);  // 明細列上的左右滑只管刪除鈕
   goPeriod(dx < 0 ? 1 : -1);
 }, { passive: true });
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; pulling = false; pullY = null; $('ptr').style.transform = ''; if (K) load(); });  // 從背景切回來：收掉卡住的下拉提示，再更新
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; pulling = false; pullY = null; ptrOff(); if (K) load(); });  // 從背景切回來：收掉卡住的下拉提示，再更新
 
 if (!K) showGate(); else { store.set('ledgerKey', K); $('app').hidden = false; render(); load(); }
 </script>
