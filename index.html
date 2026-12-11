@@ -466,7 +466,7 @@ function render() {
 async function load(sync) {
   const cached = store.get('ledgerData'); if (cached && !D) { D = JSON.parse(cached); render(); }
   try {
-    const r = await (await fetch(API + '?k=' + encodeURIComponent(K) + (sync ? '&sync=1' : ''))).json();
+    const r = await (await fetch(API + '?k=' + encodeURIComponent(K) + (sync ? '&sync=1' : ''), { signal: AbortSignal.timeout(30000) })).json();  // 網路卡住時 30 秒放棄，不讓下拉提示一直掛著
     if (r.error) { if (r.error === 'forbidden') return showGate('金鑰不對，請重新輸入'); throw new Error(r.error); }
     D = r; store.set('ledgerData', JSON.stringify(r)); render(); return true;
   } catch (e) { toast(D ? '離線中，顯示上次的資料' : '讀取失敗，請檢查網路'); }
@@ -487,6 +487,7 @@ $('scroller').addEventListener('touchend', async e => {
   const ok = await load(true); pulling = false; $('ptr').style.transform = '';
   if (ok) toast('已更新到最新');
 });
+$('scroller').addEventListener('touchcancel', () => { if (!pulling) { pullY = null; $('ptr').style.transform = ''; } });  // iOS 被系統接手捲動時不會送 touchend
 async function post(body) {
   const r = await (await fetch(API, { method: 'POST', body: JSON.stringify({ token: K, ...body }) })).json();
   if (r.error) throw new Error(r.error);
