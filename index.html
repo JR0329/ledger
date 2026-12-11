@@ -709,7 +709,7 @@ document.addEventListener('touchend', e => {
   if (li) return li.classList.toggle('open', dx < 0);  // 明細列上的左右滑只管刪除鈕
   goPeriod(dx < 0 ? 1 : -1);
 }, { passive: true });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && K) load(); });  // 從背景切回來就更新
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; pulling = false; pullY = null; $('ptr').style.transform = ''; if (K) load(); });  // 從背景切回來：收掉卡住的下拉提示，再更新
 
 if (!K) showGate(); else { store.set('ledgerKey', K); $('app').hidden = false; render(); load(); }
 </script>
